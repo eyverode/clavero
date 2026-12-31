@@ -1,8 +1,9 @@
 // Writes docs/ (GitHub Pages) in English and Spanish: node site/build.mjs
 import fs from 'node:fs';
 import { privacy } from './privacy.mjs';
+import { bar, REPO } from './bar.mjs';
 const at = p => new URL(p, import.meta.url), out = '../docs/';
-const REPO = 'https://github.com/eyverode/clavero', ZIP = `${REPO}/releases/latest/download/clavero.zip`;
+const ZIP = `${REPO}/releases/latest/download/clavero.zip`;
 const BW1 = 'https://community.bitwarden.com/t/chrome-extension-takes-forever-to-load-ui-after-authenticating-and-is-extremely-slow-and-unresponsive/68522';
 const BW2 = 'https://community.bitwarden.com/t/extension-causes-severe-page-load-slowdowns-on-unrelated-sites-not-an-autofill-issue/101115';
 const OP = 'https://www.1password.community/1password-at-home-31/what-justifies-the-huge-subscription-price-increase-24103/index1.html';
@@ -16,7 +17,7 @@ const T = {
     film: 'Twenty-six seconds, one key', filma: 'Film: Clavero cuts a key for each account, fills a form, writes a password and locks it all',
     lang: 'en', other: 'es', otherName: 'Español', home: './', otherHome: 'es/', root: '',
     title: 'Clavero', desc: 'Passwords and one-time codes in Chrome, kept on your computer. A cloud copy only if you turn it on.',
-    skip: 'Skip to content', nav: [['try', 'Try it'], ['codes', 'Codes'], ['speed', 'Speed'], ['safe', 'Safety'], ['limits', 'Limits']], get: 'Get Clavero',
+    skip: 'Skip to content',
     h1: ['Every key,', 'in one hand.'], sub: 'Clavero keeps your passwords and one-time codes in Chrome, on your computer. No account and no paid plan.',
     cta: 'Get Clavero for Chrome', cut: 'Name one of your accounts', names: ['Mail', 'The bank', 'Cinema', 'Library', 'Photos'], cutp: 'This is the key it gets. The cut comes from the name, never from the password.', tryit: 'Try it here',
     h2a: 'What people say about the others',
@@ -51,7 +52,7 @@ const T = {
     film: 'Veintiséis segundos, una llave', filma: 'Video en inglés con subtítulos: Clavero corta una llave para cada cuenta, rellena un formulario, escribe una contraseña y lo cierra todo',
     lang: 'es', other: 'en', otherName: 'English', home: './', otherHome: '../', root: '../',
     title: 'Clavero', desc: 'Contraseñas y códigos de un solo uso en Chrome, guardados en tu computador. Copia en la nube solo si la activas.',
-    skip: 'Saltar al contenido', nav: [['try', 'Pruébalo'], ['codes', 'Códigos'], ['speed', 'Velocidad'], ['safe', 'Seguridad'], ['limits', 'Límites']], get: 'Descargar',
+    skip: 'Saltar al contenido',
     h1: ['Todas las llaves,', 'en una mano.'], sub: 'Clavero guarda tus contraseñas y tus códigos de un solo uso en Chrome, en tu computador. Sin cuenta y sin plan de pago.',
     cta: 'Descargar para Chrome', cut: 'Escribe el nombre de una de tus cuentas', names: ['Correo', 'El banco', 'Cine', 'Biblioteca', 'Fotos'], cutp: 'Esta es la llave que le toca. El corte sale del nombre, nunca de la contraseña.', tryit: 'Pruébalo aquí',
     h2a: 'Lo que la gente dice de los demás',
@@ -97,11 +98,11 @@ const page = t => { const r = t.root, url = 'https://eyver.top/clavero/'; return
 </head>
 <body>
 <a class="skip" href="#main">${t.skip}</a>
-<nav class="bar lens" aria-label="Clavero"><a class="logo" href="${t.home}"><img src="${r}icon.png" alt="" width="30" height="30">Clavero</a><span class="links">${t.nav.map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</span><a class="tongue" href="${t.otherHome}" hreflang="${t.other}" lang="${t.other}">${t.otherName}</a><a class="btn small" href="#get">${t.get}</a></nav>
-<header class="hero" id="hero">
+${bar({ lang: t.lang, home: t.home, here: true, other: t.other, otherHref: t.otherHome, privacy: 'privacy/' })}
+<div class="hero" id="hero">
 <svg class="big" viewBox="0 0 74 30" aria-hidden="true"><path id="cut" fill="currentColor" fill-rule="evenodd"/></svg>
 <div class="say"><h1>${t.h1.map(l => `<span>${l}</span>`).join(' ')}</h1><p>${t.sub}</p><p class="acts"><a class="btn white" href="${ZIP}">${t.cta}</a><a class="btn ghost" href="#try">${t.tryit}</a></p></div>
-<label class="name"><span>${t.cut}</span><input id="who" maxlength="40" autocomplete="off" spellcheck="false" data-names="${t.names.join('|')}" value="${t.names[0]}"><small>${t.cutp}</small></label></header>
+<label class="name"><span>${t.cut}</span><input id="who" maxlength="40" autocomplete="off" spellcheck="false" data-names="${t.names.join('|')}" value="${t.names[0]}"><small>${t.cutp}</small></label></div>
 <main id="main">
 <section class="said"><h2>${t.h2a}</h2>
 ${t.said.map(([q, who, href, a, note]) => `<article><blockquote cite="${href}"><p>${q}</p><footer><a href="${href}">${who}</a></footer></blockquote><div class="calm"><p>${a}</p>${note ? `<small>${note}</small>` : ''}</div></article>`).join('\n')}
@@ -128,6 +129,7 @@ ${t.said.map(([q, who, href, a, note]) => `<article><blockquote cite="${href}"><
 </main>
 <footer class="end"><div id="asleep"></div><p class="shh">${t.end}</p><p class="out">${t.links.map(([n, h]) => `<a href="${h}">${n}</a>`).join('')}</p><small>${t.credits}</small></footer>
 <script src="${r}autoplay.js" data-acento="#ff98a2" data-icono="#ffffff" data-fondo="#1d1012" defer></script>
+<script type="module" src="${r}bar.js"></script>
 <script type="module" src="${r}page.js"></script>
 </body>
 </html>
@@ -137,6 +139,6 @@ fs.mkdirSync(at(out + 'es/'), { recursive: true });
 fs.writeFileSync(at(out + 'index.html'), page(T.en));
 fs.writeFileSync(at(out + 'es/index.html'), page(T.es));
 for (const [dir, lang] of [['privacy/', 'en'], ['es/privacy/', 'es']]) { fs.mkdirSync(at(out + dir), { recursive: true }); fs.writeFileSync(at(out + dir + 'index.html'), privacy(lang)); }
-for (const [a, b] of [['page.js'], ['autoplay.js'], ['style.css'], ['../extension/ui/clavero.woff2', 'clavero.woff2'], ['../extension/ui/clavero-font-OFL.txt', 'clavero-font-OFL.txt'], ['../extension/ui/glass.js', 'lens.js'], ['../extension/ui/key.js', 'key.js'], ['../extension/ui/sound.js', 'sound.js'], ['../extension/lib/totp.js', 'totp.js'], ['../extension/icons/128.png', 'icon.png']])
+for (const [a, b] of [['page.js'], ['bar.js'], ['autoplay.js'], ['style.css'], ['../extension/ui/clavero.woff2', 'clavero.woff2'], ['../extension/ui/clavero-font-OFL.txt', 'clavero-font-OFL.txt'], ['../extension/ui/glass.js', 'lens.js'], ['../extension/ui/key.js', 'key.js'], ['../extension/ui/sound.js', 'sound.js'], ['../extension/lib/totp.js', 'totp.js'], ['../extension/icons/128.png', 'icon.png']])
   fs.copyFileSync(at(a), at(out + (b || a)));
 fs.writeFileSync(at(out + '.nojekyll'), '');
