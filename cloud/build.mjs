@@ -1,0 +1,45 @@
+import {build} from 'esbuild';
+import {readFile,writeFile,copyFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const config=JSON.parse(await readFile('config.json','utf8'));
+const {projectId:id,appId,apiKey,driveClient}=config;
+// Only needed to deploy: Google shows this address on its sign-in screen. The file is not in the repository.
+const {supportEmail}=JSON.parse(await readFile('config.local.json','utf8').catch(()=>'{}'));
+if (driveClient && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(driveClient)) throw Error('Check driveClient in cloud/config.json');
+if (id && (!/^hush[a-z]{2,3}$/.test(id) || !appId || !apiKey)) throw Error('Check cloud/config.json');
+const web=id+'.web.app', fb=id+'.firebaseapp.com';
+const drive='https://www.googleapis.com';
+const services='https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com';
+const path='../extension/manifest.json';
+let manifest=await readFile(path,'utf8');
+manifest=manifest.replace(/"exclude_matches": \[[^\]]+\], /g,'');
+if(id) manifest=manifest.replaceAll('"run_at":', '"exclude_matches": ["https://'+web+'/*", "https://'+fb+'/*"], "run_at":');
+const extensionId=createHash('sha256').update(Buffer.from(JSON.parse(manifest).key,'base64')).digest('hex').slice(0,32).replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)));
+manifest=manifest.replace(/  "externally_connectable": .*\n/,'').replace(/connect-src [^;]+;/,"connect-src 'self'"+(id?' '+services:'')+(driveClient?' '+drive:'')+';');
+if (id) manifest=manifest.replace('  "content_security_policy"', '  "externally_connectable": { "matches": ["https://'+fb+'/*"] },\n  "content_security_policy"');
+await writeFile(path,manifest);
+const opts={bundle:true,format:'esm',platform:'browser',target:'chrome116',minify:true,legalComments:'inline',nodePaths:[process.cwd()+'/node_modules'],define:{HUSH_EXTENSION_ID:JSON.stringify(extensionId)}};
+await mkdir('../extension/vendor',{recursive:true});
+await mkdir('public',{recursive:true});
+await build({...opts,entryPoints:['src/identity.js'],outfile:'../extension/vendor/identity.js'});
+await build({...opts,entryPoints:['src/watch.js'],outfile:'../extension/vendor/watch.js'});
+await build({...opts,entryPoints:['jsqr'],outfile:'../extension/vendor/qr.js'});
+await copyFile('node_modules/jsqr/LICENSE','../extension/vendor/jsqr-LICENSE.txt');
+await copyFile('../extension/vendor/NOTICE.txt','public/NOTICE.txt');
+await copyFile('node_modules/jsqr/LICENSE','public/jsqr-LICENSE.txt');
+await build({...opts,entryPoints:['../app/main.js'],outfile:'public/main.js'});
+for (const name of ['index.html','style.css']) await copyFile('../app/'+name,'public/'+name);
+for (const name of ['base.css','google.svg','clavero.woff2','clavero-font-OFL.txt']) await copyFile('../extension/ui/'+name,'public/'+name);
+await copyFile('../extension/lib/core.wasm','public/core.wasm');
+await copyFile('../extension/icons/128.png','public/clavero.png');
+const csp="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-src https://"+fb+" https://www.google.com; connect-src 'self' "+services;
+const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','Content-Security-Policy':csp};
+const firebase={emulators:{auth:{host:'127.0.0.1',port:9197},firestore:{host:'127.0.0.1',port:8184},ui:{enabled:false}},firestore:{database:'(default)',location:'us-central1',rules:'firestore.rules',indexes:'firestore.indexes.json'}};
+if(id){
+ if(supportEmail) firebase.auth={providers:{googleSignIn:{oAuthBrandDisplayName:'Clavero',supportEmail}}};
+ firebase.hosting={public:'public',headers:[{source:'**',headers:Object.entries(headers).map(([key,value])=>({key,value}))}]};
+}
+await writeFile('firebase.json',JSON.stringify(firebase,null,2)+'\n');
+console.log('Clavero',extensionId,id||'· local');

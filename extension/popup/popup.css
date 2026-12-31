@@ -1,0 +1,120 @@
+html, body { width: 380px; height: 560px; overflow: hidden; }
+#app { height: 560px; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 4px; padding: 12px 12px 8px 18px; flex: none; }
+.top > .mark { margin-right: 6px; }
+.top:has(> .back) { padding-left: 10px; }
+.top > .avatar.key { margin: 0 10px 0 4px; }
+.top > .avatar.tile { margin: 0 10px 0 4px; }
+.top h1 { font-size: 19px; letter-spacing: -.045em; font-weight: 700; }
+.top h2 { font-size: 18px; letter-spacing: -.03em; }
+.top h1, .top h2 { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.search { position: relative; flex: none; margin: 0 18px 6px; }
+.top > .search { flex: 1; min-width: 0; margin: 0; }
+.search .ic { position: absolute; left: 13px; top: 12px; color: var(--text2); pointer-events: none; }
+.search .input { padding-left: 42px; border-radius: 13px; }
+.search kbd { position: absolute; right: 11px; top: 11px; padding: 0 7px; border-radius: 6px; background: color-mix(in srgb, var(--text) 9%, transparent); font: 600 12px/22px Clavero, system-ui, sans-serif; pointer-events: none; }
+.search .input:focus + kbd, .search .input:not(:placeholder-shown) + kbd { display: none; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 92px; display: flex; flex-direction: column; gap: 14px; scroll-padding-bottom: 92px; }
+.scroll > * { flex: none; }
+.section { display: flex; flex-direction: column; gap: 8px; }
+.section > h3 { font-size: 13px; font-weight: 400; }
+.row .btn.icon { width: 36px; min-width: 36px; min-height: 36px; border-radius: 11px; }
+.row > .main { background: var(--control); }
+/* The list is a rack of keys: no box, only a line between them. */
+.list:not(.group) > .row { gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--sep); }
+.list:not(.group) > .row:hover { background: none; }
+.list:not(.group) > .row:hover > .avatar.key { translate: 3px 0; }
+.row > .avatar.key { transition: translate .22s var(--out); }
+.row > .actions { position: absolute; right: 40px; background: linear-gradient(90deg, transparent, var(--bg) 18px); padding-left: 22px; }
+.list:not(.group) > .row.first { border-bottom-color: var(--accent); }
+/* The key of this page. */
+.page-key { display: grid; grid-template-columns: 1fr auto; gap: 14px 10px; align-items: end; padding: 16px; border-radius: 18px; background: #b3132b; color: #fff; }
+.page-key:hover { background: #a51127; }
+.page-key > .avatar.key { width: 128px; height: 52px; color: #fff; }
+.page-key > .avatar.key.site::before { left: 6px; top: 7.800px; width: 36.400px; height: 36.400px; }
+.page-key > .avatar.key img { left: 12.200px; top: 14px; width: 24px; height: 24px; }
+.page-key > .avatar.tile { background: rgba(255,255,255,.16); color: #fff; }
+.page-key .title { font-size: 19px; line-height: 24px; letter-spacing: -.03em; font-weight: 700; }
+.page-key .sub { font-size: 13px; color: #ffe3e3; }
+.page-key > div:not(.actions) { grid-area: 2 / 1; }
+.page-key > .actions { position: static; grid-area: 1 / 2; align-self: start; padding: 0; margin: -6px -44px 0 0; background: none; }
+.page-key > .main { grid-area: 1 / 2; align-self: start; justify-self: end; margin: -6px -8px 0 0; background: none; }
+.page-key > .actions { margin-right: 28px; }
+.page-key .btn.icon { color: #fff; }
+.page-key .btn.icon:hover { background: rgba(255,255,255,.18); }
+.page-key .fill { grid-area: 2 / 2; min-height: 42px; background: #fff; color: #a81028; }
+.page-key .fill:hover { background: #ffe9e9; }
+.page-key :focus-visible, .page-key:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.sentinel { height: 1px; }
+.tabs { position: fixed; left: 14px; width: 352px; bottom: 14px; z-index: 5; }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 50px; padding: 5px 4px; border: 0; border-radius: 15px; background: transparent; color: var(--text); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: background .25s var(--ease); }
+
+.plate { flex: none; }
+.plate:has(+ .gate #pw2) { height: 92px; }
+.gate { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 24px 16px; }
+.gate > * { flex: none; }
+.gate .brand h1 { font-size: 28px; line-height: 32px; letter-spacing: -.045em; font-weight: 700; }
+.gate .brand { display: grid; gap: 4px; }
+.meter { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.meter i { flex: 1; height: 4px; border-radius: 2px; background: var(--control); }
+.meter i.on { background: var(--level); }
+.meter span { min-width: 72px; text-align: right; }
+.notice { display: flex; gap: 8px; padding: 12px; border-radius: var(--r-sm); background: var(--control); font-size: 12px; }
+.notice .ic { color: var(--danger); }
+.error { color: var(--danger); font-size: 13px; min-height: 18px; }
+
+.kv { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 8px 8px 8px 16px; }
+.kv > .val { flex: 1; min-width: 0; }
+.kv small { display: block; font-size: 12px; color: var(--text2); }
+.kv .text { display: block; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.kv .mono, .output { font-family: ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
+.kv .totp-code { font-size: 20px; }
+
+.made { display: grid; justify-items: start; gap: 10px; }
+.made .cut { color: var(--key); height: 60px; }
+.made .cut svg { height: 60px; width: 148px; }
+.made .output { width: 100%; min-height: 54px; font-size: 19px; line-height: 27px; overflow-wrap: anywhere; user-select: text; }
+.gen-actions { display: flex; gap: 8px; }
+.gen-actions .btn { flex: 1; }
+.group .range { padding: 12px 16px; }
+.range label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px; }
+summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; padding: 0 8px; }
+
+.star[aria-pressed="true"] { color: var(--accent-text); }
+.head { display: flex; align-items: center; gap: 4px; margin-bottom: -6px; }
+.head .select-button { width: auto; min-height: 36px; gap: 5px; padding: 0 8px; margin-left: -8px; background: none; font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+.head .select-button:hover { background: var(--control); }
+.head .select-button .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+.head .total { flex: 1; }
+.head .btn.icon { width: 36px; min-width: 36px; min-height: 36px; }
+.empty .avatar.key { width: 148px; height: 60px; margin-bottom: 8px; }
+.row:has(> .fixed) > .avatar.tile { margin-right: 0; }
+.row > .actions.fixed { opacity: 1; gap: 4px; }
+.btn.mini { min-height: 32px; padding: 0 9px; font-size: 12px; }
+.editor { display: flex; flex-direction: column; gap: 12px; }
+.editor .with { display: flex; align-items: center; gap: 4px; }
+.editor .sticky { position: sticky; bottom: -76px; padding: 5px; border-radius: 17px; background: var(--solid); box-shadow: 0 0 0 1px var(--sep), var(--shadow); }
+
+.code-empty { display:grid; justify-items:center; text-align:center; margin:50px 18px; gap:15px; }
+.code-empty .ic { width:42px; height:42px; color:var(--accent); }
+.otp-fields:not([hidden]) { display:grid; gap:10px; }
+.otp-add { gap:10px; padding-bottom:20px; }
+.otp-add p { font-size:13px; overflow-wrap:anywhere; }
+.otp-add select { width:100%; }
+.otp-add option { background:var(--solid); }
+.otp-option { width:100%; color:inherit; font:inherit; text-align:left; border:0; background:none; padding:14px 12px; }
+.otp-option small { white-space:normal; }
+.otp-add .select { min-width:0; width:100%; }
+.otp-add .select-button > span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.code-row { cursor:copy; }
+.code-row:focus-visible {outline-offset:-3px;}
+
+/* Where the copy in the cloud begins. It leaves with its cross and never comes back; Ajustes keeps the same button. */
+.keep-copy { position: relative; display: grid; gap: 10px; padding: 12px; }
+.keep-copy > * + * { border: 0; }
+.keep-copy p { padding: 0 32px 0 4px; font-size: 13px; }
+.keep-copy strong { display: block; font-size: 14px; }
+.keep-copy > .btn.icon { position: absolute; top: 4px; right: 4px; width: 36px; min-width: 36px; min-height: 36px; }
+.keep-copy > .btn.icon .ic { width: 16px; height: 16px; }
+.row:has(> .fixed) > .avatar.tile { margin-right: 0; }
+.row > .actions.fixed { position: static; padding: 0; background: none; }

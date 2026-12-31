@@ -1,0 +1,140 @@
+{
+ "titulo": "Clavero, English voice-over",
+ "voz": {
+  "modo": "off",
+  "confirmado": "voz solo en inglés (2026-12-31)",
+  "idioma": "en",
+  "modelo": "eleven_v4",
+  "formato": "mp3_44100_128",
+  "ajustes": {
+   "stability": 0.45,
+   "similarity": 0.75
+  }
+ },
+ "pronuncia": {
+  "Clavero": "Clah-VEH-ro"
+ },
+ "reparto": {
+  "NARRADOR": {
+   "voice_id": "qSeXEcewz7tA0Q0qk9fH",
+   "origen": "biblioteca",
+   "nombre": "Victoria",
+   "caracter": "The keeper of the keys: unhurried, discreet, a little amused"
+  }
+ },
+ "duracion": 26,
+ "escenas": [
+  {
+   "id": "e1",
+   "t": [
+    0.5,
+    3
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "How many keys are you carrying?",
+     "direccion": "low, close, amused"
+    }
+   ],
+   "toma": 1,
+   "entrada": -0.11
+  },
+  {
+   "id": "e2",
+   "t": [
+    3.5,
+    6.6
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "Clavero cuts one for every account.",
+     "direccion": "clear, assured"
+    }
+   ],
+   "toma": 1,
+   "entrada": -0.02
+  },
+  {
+   "id": "e3",
+   "t": [
+    7.2,
+    10.6
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "Click a field, and the right one is already there.",
+     "direccion": "light, easy"
+    }
+   ],
+   "toma": 2,
+   "entrada": -0.06
+  },
+  {
+   "id": "e4",
+   "t": [
+    11.1,
+    14.2
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "Signing up? It writes a strong one for you.",
+     "direccion": "helpful, quick"
+    }
+   ],
+   "toma": 2,
+   "entrada": -0.01
+  },
+  {
+   "id": "e5",
+   "t": [
+    14.7,
+    17.6
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "Your six-digit codes live here too.",
+     "direccion": "calm, pleased"
+    }
+   ],
+   "toma": 2,
+   "entrada": -0.07
+  },
+  {
+   "id": "e6",
+   "t": [
+    18,
+    21.4
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "All locked on your computer, with no yearly bill.",
+     "direccion": "firm, quiet"
+    }
+   ],
+   "toma": 1,
+   "entrada": -0.06
+  },
+  {
+   "id": "e7",
+   "t": [
+    21.9,
+    25.4
+   ],
+   "lineas": [
+    {
+     "quien": "NARRADOR",
+     "texto": "Clavero. Every key, in one hand.",
+     "direccion": "warm, quiet confidence"
+    }
+   ],
+   "toma": 1,
+   "entrada": -0.02
+  }
+ ]
+}

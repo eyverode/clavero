@@ -1,0 +1,32 @@
+{
+  "name": "clavero-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-isolation=none ../test/*.test.mjs",
+    "build": "node build.mjs",
+    "test:browser": "node browser.mjs",
+    "test:link": "node link-test.mjs",
+    "test:page": "node page-test.mjs",
+    "test:detect": "node detect-test.mjs",
+    "test:start": "node start-test.mjs",
+    "test:google": "node google-test.mjs",
+    "test:file": "node file-test.mjs",
+    "test:download": "node download-test.mjs",
+    "test:drive": "node drive-test.mjs",
+    "test:ui": "node ui-test.mjs",
+    "test:auth": "AUTH_EMULATOR=1 node browser-sync.mjs",
+    "test:idle": "AUTH_EMULATOR=1 IDLE_TEST=1 node browser-sync.mjs",
+    "test:sync": "node rules-test.mjs && node browser-sync.mjs"
+  },
+  "dependencies": {
+    "firebase": "13.5.1",
+    "jsqr": "1.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "qrcode": "1.5.4"
+  }
+}

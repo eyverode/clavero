@@ -1,0 +1,42 @@
+/* Vista «Códigos». Usa las variables de ui/base.css; no añade colores.
+   Todo avanza a saltos: un pintado por segundo como mucho, no sesenta. */
+.code-row { min-height: 64px; padding-right: 14px; }
+/* .tick y .code son <span>: base.css estira cualquier <div> dentro de .row */
+.code-row .tick { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; margin-right: 2px; }
+.code-row .tick > .avatar { margin: 0; color: var(--key); }
+.code-row .tick > svg { position: absolute; inset: 0; width: 44px; height: 44px; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.code-row .tick .rail { stroke: var(--control); }
+.code-row .tick .left { stroke: var(--accent); stroke-dasharray: 1; animation: code-left calc(var(--period, 30) * 1s) steps(var(--period, 30), end) calc(var(--elapsed, 0) * -1s) both; }
+@keyframes code-left { to { stroke-dashoffset: 1; } }
+.code-row > .code { flex: none; text-align: right; white-space: nowrap; }
+.code .now { display: flex; justify-content: flex-end; font-size: 23px; line-height: 28px; font-weight: 700; }
+.code .now i { flex: none; width: .62em; text-align: center; font-style: normal; }   /* ancho fijo: al cambiar el grosor nada se mueve */
+.code .now i.gap { width: .26em; }
+.code .next { display: block; font-size: 12px; line-height: 16px; color: var(--text2); animation: code-next .3s var(--out); }
+@keyframes code-next { from { opacity: 0; transform: translateY(6px); } }
+.code-row.copied { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* Código de recuperación: seis casillas numeradas; al comprobar, cuatro tapadas y dos por escribir */
+.recovery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; margin: 0; list-style: none; }
+.group.recovery > * + * { border-top: 0; }
+.recovery li { min-width: 0; display: grid; gap: 4px; text-align: center; }
+.recovery small { color: var(--text2); font-size: 12px; font-weight: 600; }
+.recovery b, .recovery .input { width: 100%; height: 48px; min-height: 0; padding: 0; display: grid; place-items: center; border: 1.5px solid transparent; border-radius: var(--r-sm); background: var(--field); text-align: center; font: 700 clamp(13px, 4vw, 18px)/1 ui-monospace, "SF Mono", "JetBrains Mono", monospace; letter-spacing: .06em; user-select: text; }
+.recovery b[aria-label] { color: var(--text2); background: var(--control); user-select: none; }
+.recovery .input { border-color: var(--accent); }
+.recovery .input.ok { background: var(--fill); color: var(--on-accent); border-color: transparent; }
+.recovery .input[aria-invalid="true"] { border-color: var(--danger); border-style: dashed; }
+
+/* Copia en la nube */
+.facts { display: flex; flex-direction: column; gap: 12px; padding: 16px; margin: 0; list-style: none; }
+.facts li { display: flex; gap: 10px; }
+.facts .ic { color: var(--accent-text); }
+.sync-state { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.sync-state > div:not(.avatar) { flex: 1; min-width: 0; }
+.sync-state strong, .sync-state small { display: block; }
+.sync-state small { color: var(--text2); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* base.css apaga las animaciones: el tiempo se lee en segundos */
+  .code-row .tick .left { stroke-dashoffset: calc(var(--elapsed, 0) / var(--period, 30)); }
+}

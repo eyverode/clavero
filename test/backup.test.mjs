@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {packageBackup,openBackup,wrap,unwrap,checkRevision,reconcile,strong,recoveryCode} from '../extension/lib/backup.js';
+import {deriveKey,makeEnvelope,encryptJSON} from '../extension/lib/crypto.js';
+import {totp} from '../extension/lib/totp.js';
+test('recover on a second device, reject bad recovery, modified metadata and ciphertext', async()=>{
+ const code=recoveryCode().join('-'), salt=crypto.getRandomValues(new Uint8Array(16));
+ const key=await deriveKey('un ejemplo ficticio de prueba',salt);
+ const secret='JBSWY3DPEHPK3PXP';
+ const obj={folders:[],items:[{password:'cuenta ficticia',secret}]};
+ const env=makeEnvelope({},salt,await encryptJSON(key,obj,true));
+ const recovery=await wrap(key,code);
+ const {meta,parts}=await packageBackup('alice',1,env,key,recovery);
+ const raw=JSON.stringify({meta,parts});
+ for(const s of ['cuenta ficticia',secret,code,'ejemplo ficticio']) assert.ok(!raw.includes(s));
+ assert.deepEqual(await unwrap(meta,code),key);
+ const v=(await openBackup('alice',meta,parts,await unwrap(meta,code))).vault;
+ assert.deepEqual(v,obj);
+ assert.deepEqual(await totp(v.items[0].secret,59000),await totp(secret,59000));
+ await assert.rejects(unwrap(meta,recoveryCode().join('')));
+ await assert.rejects(openBackup('bob',meta,parts,key));
+ await assert.rejects(openBackup('alice',{...meta,rev:3},parts,key));
+ await assert.rejects(openBackup('alice',meta,['FFFF'+parts[0].slice(4)],key));
+ assert.throws(()=>strong('12345678'));
+ assert.throws(()=>checkRevision({rev:5},{rev:3}));
+ assert.throws(()=>checkRevision({rev:5,time:'new'},{rev:5,time:'old'}));
+});
+test('merge independent changes and archive collisions',()=>{
+ const v=(...vals)=>({folders:[],items:vals.map((name,id)=>({id:String(id),name}))});
+ const {vault,conflicts}=reconcile(v('a','b','c'),v('A','b','C'),v('a','B','other'));
+ assert.equal(conflicts,1);
+ assert.deepEqual(vault.items.filter(i=>!i.archivedDate).map(i=>i.name),['A','B','other']);
+ assert.equal(vault.items.find(i=>i.archivedDate).name,'C (conflicto)');
+});

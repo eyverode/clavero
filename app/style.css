@@ -1,0 +1,10 @@
+main {width:min(100%,490px);padding:24px;margin:8vh auto;}
+header {display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+h1{font-size:30px}
+#view,.account {display:grid;gap:14px;}
+#view>* {min-width:0;overflow-wrap:anywhere;}
+.account {padding:16px;gap:6px;}
+.account code {font:700 26px Clavero;letter-spacing:.08em}
+.account output {font:600 16px monospace;user-select:all;overflow-wrap:anywhere}
+footer {text-align:center;margin:30px auto;}
+#error {margin-top:12px;color:var(--danger);}

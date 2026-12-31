@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face { font-family: Clavero; src: url(../../extension/ui/clavero.woff2) format("woff2"); font-weight: 400 700; }
+* { box-sizing: border-box; margin: 0; } body { width: 100vw; height: 100vh; overflow: hidden; color: #fff; font: 400 20px/1.4 Clavero, "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+svg { position: absolute; left: 4.6vw; top: var(--top); height: var(--key); width: 95.4vw; overflow: visible; }
+h1 { position: absolute; left: 5vw; bottom: var(--low); font-size: var(--big); line-height: .9; letter-spacing: -.06em; font-weight: 700; white-space: pre; }
+body::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #b3132b; border-radius: 28px; } .card::before { border-radius: 0; }
+.zh h1 { letter-spacing: 0; line-height: 1.12; font-size: calc(var(--big) * .82); }
+.name { position: absolute; right: 5vw; bottom: calc(var(--low) + .2em); width: 33vw; font-size: 17px; font-weight: 500; }
+.name b { display: block; height: 1.3em; border-bottom: 3px solid; font-size: 38px; line-height: 1.2; letter-spacing: -.045em; }
+.zh .name b { letter-spacing: 0; }
+</style>
+<svg><path fill="#fff" fill-rule="evenodd"/></svg><h1></h1><div class="name"><span></span><b></b></div>
+<script type="module">
+import { teeth } from '../../extension/ui/key.js';
+const q = new URLSearchParams(location.search), lang = q.get('lang') || 'en', card = q.has('card');
+const T = { en: ['Every key,\nin one hand.', 'Name one of your accounts', ['Mail', 'The bank', 'Photos']], es: ['Todas las llaves,\nen una mano.', 'Escribe el nombre de una cuenta', ['Correo', 'El banco', 'Fotos']], zh: ['所有钥匙，\n一手掌握。', '输入一个账户名称', ['邮箱', '银行', '照片']] }[lang];
+document.body.className = lang + (card ? ' card' : ''); const st = document.body.style, svg = document.querySelector('svg'), path = document.querySelector('path'), field = document.querySelector('b');
+for (const [k, v] of Object.entries(card ? { '--top': '64px', '--key': '262px', '--low': '58px', '--big': '96px' } : { '--top': '38px', '--key': '190px', '--low': '40px', '--big': '72px' })) st.setProperty(k, v);
+document.querySelector('h1').textContent = T[0]; document.querySelector('.name span').textContent = T[1];
+// Two seconds a name: it is typed, the teeth fall into place, and it rests. The last one hands over to the first.
+const EACH = 2.2, ease = x => 1 - (1 - Math.min(1, Math.max(0, x))) ** 4, cut = n => teeth(n).map(t => t < 2 ? 0 : t);
+globalThis.total = EACH * T[2].length;
+globalThis.at = s => {
+  const i = Math.floor(s / EACH) % T[2].length, x = s % EACH, name = T[2][i], from = cut(T[2][(i + T[2].length - 1) % T[2].length]), to = cut(name);
+  field.textContent = name.slice(0, Math.max(1, Math.ceil(name.length * Math.min(1, x / .5))));
+  const r = svg.getBoundingClientRect(), W = 30 * r.width / r.height, p = Math.min(11, 7 + (W - 74) / 12); svg.setAttribute('viewBox', `0 0 ${W} 30`);
+  let d = `M14 1.500A13.500 13.500 0 0 1 26.900 11H${W}V17`;
+  to.forEach((t, k) => { const e = ease((x - .08 * k) / .7), y = 17 + (from[k] + (t - from[k]) * e) * 1.7, a = W - 5 - k * p; d += `V${y.toFixed(2)}H${a - p + 7}V17H${a - p + 5}`; });
+  path.setAttribute('d', d + 'H27.300A13.500 13.500 0 1 1 14 1.500ZM14 10.800a4.200 4.200 0 1 0 0 8.400a4.200 4.200 0 0 0 0-8.400Z');
+};
+await document.fonts.ready; at(1.6); globalThis.set = true;
+</script>

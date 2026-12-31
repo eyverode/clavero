@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /vaults/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v','rev','count','iv','salt','rsalt','riv','rct','siv','sct'])
+          && d.v is int && d.v == 1 && d.rev is int && d.rev > 0
+          && d.count is int && d.count >= 1 && d.count <= 8
+          && d.iv is bytes && d.iv.size() == 12 && d.salt is bytes && d.salt.size() == 16
+          && d.rsalt is bytes && d.rsalt.size() == 16 && d.riv is bytes && d.riv.size() == 12
+          && d.rct is bytes && d.rct.size() == 62 && d.siv is bytes && d.siv.size() == 12
+          && d.sct is bytes && d.sct.size() >= 100 && d.sct.size() <= 1024;
+      }
+      allow get, delete: if owner();
+      allow create: if owner() && valid() && request.resource.data.rev == 1;
+      allow update: if owner() && valid() && request.resource.data.rev == resource.data.rev + 1;
+      match /parts/{part} {
+        function validPart() {
+          let p = request.resource.data;
+          let head = getAfter(/databases/$(database)/documents/vaults/$(uid)).data;
+          return part.matches('^[0-7]$') && int(part) < head.count && p.keys().hasOnly(['rev','ct'])
+            && p.rev is int && p.rev == head.rev && p.ct is bytes && p.ct.size() > 0 && p.ct.size() <= 786432;
+        }
+        allow get: if owner();
+        allow create, update: if owner() && validPart();
+        allow delete: if owner();
+      }
+    }
+  }
+}

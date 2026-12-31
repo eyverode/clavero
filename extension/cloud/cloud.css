@@ -1,0 +1,32 @@
+main { max-width:490px;margin:7vh auto;padding:20px; }
+header { display:flex;align-items:center;gap:14px;font-weight:700;letter-spacing:-.04em;margin-bottom:24px;font-size:24px; }
+header .mark { width:40px;height:40px; }
+#view, .stack { display:grid;gap:16px; }
+#view > * { min-width:0;overflow-wrap:anywhere; }
+#view h1:focus { outline:0; }
+#error { color:var(--danger);font-weight:600;margin-top:16px;min-height:1.45em; }
+small { overflow-wrap:anywhere; }
+button:disabled { opacity:.7 }
+.btn .ic { width:18px;height:18px; }
+.btn.quiet { justify-self:start;min-height:44px;padding:0;background:none;box-shadow:none;color:var(--accent-text);text-align:left; }
+.btn.quiet:hover { text-decoration:underline;text-underline-offset:4px; }
+.btn.quiet + .btn.quiet { margin-top:-12px; }
+.ways { display:grid;grid-template-columns:repeat(3,1fr);gap:8px; }
+.ways .btn { min-height:44px;padding:0 8px; }
+
+/* El camino entero a la vista. Lo que toca ahora va en negrita. */
+.steps { display:flex;gap:8px;padding:0;margin:0 0 8px;list-style:none; }
+.steps li { position:relative;flex:1;display:flex;align-items:center;gap:8px;padding-top:12px;border-top:3px solid var(--control);color:var(--text2);font-weight:500; }
+.steps span { width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--control);font-size:12px;font-weight:700; }
+.steps .ic { width:14px;height:14px;stroke-width:3; }
+.steps .done { border-color:var(--accent-fill); }
+.steps .now::before { content:'';position:absolute;inset:-3px 0 auto;height:3px;background:var(--accent-fill);transform-origin:0 0;animation:fill .4s var(--out); }
+@keyframes fill { from { transform:scaleX(0); } }
+.steps .done span, .steps .now span { background:var(--fill);color:var(--on-accent); }
+.steps .now { color:var(--text);font-weight:700; }
+
+.waiting { display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600; }
+.waiting i { width:22px;height:22px;flex:none;border-radius:50%;border:3px solid var(--control);border-top-color:var(--accent);animation:turn .8s linear infinite; }
+@keyframes turn { to { rotate:360deg; } }
+@media (prefers-reduced-motion:reduce) { .waiting i { animation:none; } }
+@media print { body { background:white;color:black } button, .btn, input, .steps, .mark { display:none!important } .recovery b { border-color:#999;background:none } }

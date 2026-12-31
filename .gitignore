@@ -1,0 +1,7 @@
+target/
+node_modules/
+*.csv
+*.hush
+bitwarden_export*
+*.pem
+marca/video/p/
