@@ -109,10 +109,7 @@ Die meisten Passwortmanager bewahren deinen Tresor auf ihren Servern auf und bra
 
 ## Demo
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Film ansehen" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Film ansehen</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 Sekunden, auf Englisch. Startet stumm: Ton einschalten. Mit Untertiteln in neun Sprachen auf [der Website](https://eyver.top/clavero/#film).</sub>
 

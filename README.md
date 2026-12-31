@@ -109,10 +109,7 @@ Most password managers keep your vault on their servers and need an account to o
 
 ## Demo
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Watch the film" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Watch the film</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 seconds. It starts muted: turn the sound on. With subtitles in nine languages, on [the website](https://eyver.top/clavero/#film).</sub>
 

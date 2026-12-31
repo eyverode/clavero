@@ -109,10 +109,7 @@ A maioria dos gerenciadores de senhas guarda o seu cofre nos servidores deles e 
 
 ## Demonstração
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Ver o filme" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Ver o filme</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 segundos, em inglês. Começa sem som: ative-o. Com legendas em nove idiomas, no [site](https://eyver.top/clavero/#film).</sub>
 

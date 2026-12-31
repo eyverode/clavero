@@ -109,10 +109,7 @@
 
 ## Демо
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Смотреть фильм" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Смотреть фильм</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 с, на английском. Видео начинается без звука: включите его. С субтитрами на девяти языках — на [сайте](https://eyver.top/clavero/#film).</sub>
 

@@ -109,10 +109,7 @@
 
 ## 演示
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="观看影片" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ 观看影片</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>时长 26 秒，英语配音。默认静音播放，请打开声音。[网站上](https://eyver.top/clavero/#film)有九种语言的字幕。</sub>
 

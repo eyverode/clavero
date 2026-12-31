@@ -109,10 +109,7 @@ La plupart des gestionnaires de mots de passe gardent votre coffre sur leurs ser
 
 ## Démo
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Voir le film" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Voir le film</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 secondes, en anglais. La vidéo démarre sans le son : activez-le. Avec des sous-titres en neuf langues sur [le site](https://eyver.top/clavero/#film).</sub>
 

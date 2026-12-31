@@ -109,10 +109,7 @@
 
 ## 데모
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="영상 보기" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ 영상 보기</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26초, 영어 음성. 처음에는 음소거 상태이니 소리를 켜세요. 9개 언어 자막은 [웹사이트](https://eyver.top/clavero/#film)에서 볼 수 있습니다.</sub>
 

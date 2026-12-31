@@ -109,10 +109,7 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 
 ## Demo
 
-<p align="center">
-  <a href="https://eyver.top/clavero/#film"><img src="docs/film-en.jpg" alt="Ver la película" width="100%"></a>
-  <br><a href="https://eyver.top/clavero/#film">▶ Ver la película</a>
-</p>
+https://github.com/user-attachments/assets/8fb8b997-b243-4633-af9a-7fc8925e0b17
 
 <sub>26 segundos, en inglés. Empieza sin sonido: actívalo. Con subtítulos en nueve idiomas, en [la web](https://eyver.top/clavero/#film).</sub>
 
