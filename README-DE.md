@@ -72,8 +72,10 @@ Die meisten Passwortmanager bewahren deinen Tresor auf ihren Servern auf und bra
 **Ausfüllen**
 - **Autofill:** füllt Anmeldungen beim Laden der Seite aus, auch in zweistufigen Formularen, über das Menü in der Seite, das Rechtsklickmenü oder `Ctrl+Shift+L`. Gewählt wird das Konto deines ersten Standardbenutzers.
 - **Beim Tippen:** vervollständigt Benutzername oder E-Mail und ergänzt das zugehörige Passwort. Bei Karten und Identitäten füllt `Tab` den ersten Vorschlag aus.
-- **Deine Angaben:** Ist eine Identität gespeichert, füllen sich Formulare, die nach Name, Adresse, Telefon und Ähnlichem fragen, von selbst aus. Die Ausweisnummer und jede Karte warten auf deinen Klick.
-- **Schnellsuche:** `Ctrl+Shift+Y`, ein paar Buchstaben und `Enter`. Sie öffnet die Website und füllt das Konto aus.
+- **Deine Angaben:** Ist eine Identität gespeichert, füllen sich Formulare, die nach Name, Adresse, Telefon und Ähnlichem fragen, von selbst aus, auch wenn ihre Felder nicht richtig beschriftet sind. Clavero passt sich an: Nachnamen zusammen oder getrennt, das Datum in einem oder drei Feldern, die Telefonnummer mit oder ohne Vorwahl, Städte, die erst nach dem Bundesland laden. Ausweise, dein Geburtsdatum und jede Karte warten auf deinen Klick.
+- **Der Schlüssel im Feld:** Klick in ein Feld mit Angaben zu dir, und darin erscheint ein kleiner Schlüssel. Ein Klick füllt das ganze Formular aus. Kennt Clavero ein Feld nicht, wählst du, was hineingehört, und es merkt sich das für diese Website.
+- **Schnellsuche:** `Ctrl+Shift+Y`, ein paar Buchstaben und `Enter`. Die Konten der geöffneten Seite stehen zuerst, und der Name ergänzt sich beim Tippen.
+- **Passkeys sofort:** Fragt eine Website nach deinem Passkey, verwendet Clavero ihn ohne weiteres Fenster. Hast du mehrere, zeigt es sie und nimmt den üblichen, sofern du keinen anderen wählst. Beim Erstellen schlägt es zuerst das Konto vor, mit dem du angemeldet bist. In den Einstellungen abschaltbar.
 - **Passkeys im Inkognitomodus:** meldet dich mit dem Passkey deines Standardbenutzers auf Websites an, die schon beim Laden danach fragen, einmal pro Website. Aktiviere zuerst „Im Inkognitomodus zulassen“ in `chrome://extensions`. Ohne Passkey wird dieses Konto ausgefüllt.
 
 **Zwei-Faktor-Codes**
@@ -171,7 +173,7 @@ Zum Aktualisieren ersetze die Dateien im Ordner durch die des neuen ZIP und klic
 | **eine Anmeldung auszufüllen** | Öffne die Seite. Füllt sie sich nicht aus, klick in das Feld oder drück `Ctrl+Shift+L`. |
 | **ein Konto zu finden** | `Ctrl+Shift+Y`, ein paar Buchstaben und `Enter`. |
 | **ein Konto anzulegen** | Klick in das Passwortfeld und wähle **Generate and save password**. |
-| **eine Karte oder Identität auszufüllen** | Fang an zu tippen und drück `Tab`. |
+| **eine Karte oder Identität auszufüllen** | Klick auf den Schlüssel im Feld, oder fang an zu tippen und drück `Tab`. |
 | **Nummer, Datum oder CVC einer Karte zu kopieren** | Öffne Clavero, wähle **Tarjetas** und drück den Knopf an der Karte. |
 | **deine Passwörter mitzubringen** | Exportiere sie aus deinem bisherigen Manager und importiere die Datei in Clavero. Lösch die Datei danach: Sie ist Klartext. |
 | **einen Zwei-Faktor-Code zu speichern** | Drück auf der Seite mit dem QR-Code **Guardar** im Hinweis von Clavero. Kommt kein Hinweis, öffne Clavero, wähle **Códigos** (Codes) und drück **+**. |

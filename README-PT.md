@@ -72,8 +72,10 @@ A maioria dos gerenciadores de senhas guarda o seu cofre nos servidores deles e 
 **Preenchimento**
 - **Preenchimento automático:** preenche logins ao carregar a página, também em formulários de duas etapas, pelo menu dentro da página, pelo menu do botão direito ou com `Ctrl+Shift+L`. Escolhe a conta do seu primeiro usuário padrão.
 - **Enquanto você digita:** completa o nome de usuário ou e-mail e adiciona a senha dele. Para cartões e identidades, `Tab` preenche a primeira sugestão.
-- **Seus dados:** com uma identidade salva, formulários que pedem nome, endereço, telefone e afins se preenchem sozinhos. O número do documento, e qualquer cartão, espera o seu clique.
-- **Busca rápida:** `Ctrl+Shift+Y`, algumas letras e `Enter`. Abre o site e preenche a conta.
+- **Seus dados:** com uma identidade salva, formulários que pedem nome, endereço, telefone e afins se preenchem sozinhos, mesmo quando os campos não têm rótulo correto. Ele se adapta a cada um: sobrenomes juntos ou separados, data em um campo ou em três, telefone com ou sem código, cidades que carregam depois do estado. Documentos, sua data de nascimento e qualquer cartão esperam o seu clique.
+- **A chave no campo:** clique em um campo sobre você e uma pequena chave aparece nele. Um clique preenche todo o formulário. Se o Clavero não conhece um campo, você escolhe o que vai ali e ele lembra para aquele site.
+- **Busca rápida:** `Ctrl+Shift+Y`, algumas letras e `Enter`. As contas da página aberta vêm primeiro, e o nome se completa enquanto você digita.
+- **Passkeys na hora:** quando um site pede sua passkey, o Clavero a usa sem abrir outra janela. Se você tiver várias, ele as mostra e entra com a de sempre, a menos que escolha outra. Ao criar uma, sugere primeiro a conta em que você está. Dá para desativar nos Ajustes.
 - **Passkeys no modo anônimo:** entra com a passkey do seu usuário padrão em sites que pedem uma ao carregar, uma vez por site. Antes, ative "Allow in Incognito" em `chrome://extensions`. Sem passkey, preenche aquela conta.
 
 **Códigos de duas etapas**
@@ -171,7 +173,7 @@ Para atualizar, substitua os arquivos da pasta pelos do novo ZIP e clique em rec
 | **Preencher um login** | Abra a página. Se não preencher, clique no campo ou pressione `Ctrl+Shift+L`. |
 | **Encontrar uma conta** | `Ctrl+Shift+Y`, algumas letras e `Enter`. |
 | **Criar uma conta** | Clique no campo de senha e escolha **Generate and save password**. |
-| **Preencher um cartão ou uma identidade** | Comece a digitar e pressione `Tab`. |
+| **Preencher um cartão ou uma identidade** | Clique na chave do campo, ou comece a digitar e pressione `Tab`. |
 | **Copiar o número, a validade ou o CVC de um cartão** | Abra o Clavero, escolha **Tarjetas** e clique no botão do cartão. |
 | **Trazer suas senhas** | Exporte-as do seu gerenciador atual e importe o arquivo no Clavero. Depois apague esse arquivo: é texto puro. |
 | **Salvar um código de duas etapas** | Na página com o QR code, clique em **Guardar** no aviso do Clavero. Se não houver aviso, abra o Clavero, escolha **Códigos** e clique em **+**. |

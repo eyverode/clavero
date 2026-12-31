@@ -19,6 +19,10 @@
   .item{display:flex;gap:10px;align-items:center;width:100%;padding:7px 10px}
   .item:hover,.item:focus,.item.first{background:var(--hover)}
   .av{flex:none;width:62px;color:var(--accent);display:grid}.av svg{display:block;width:62px;height:25px;overflow:visible}
+  .key{position:static;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:#b3132b;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 3px 10px rgba(29,16,18,.28);animation:pop .28s cubic-bezier(.3,1.4,.5,1);transition:transform .16s cubic-bezier(.23,1,.32,1)}
+  .key svg{width:20px;height:9px;overflow:visible}.key:hover{transform:scale(1.1)}.key:active{transform:scale(.92)}
+  .bare{all:unset;display:block}
+  .link{display:block;width:100%;padding:9px 10px;font-weight:600;color:var(--accent);text-align:center;border-top:1px solid var(--line);border-radius:0 0 12px 12px;margin-top:4px}.link:hover,.link:focus{background:var(--hover)}
   .t{min-width:0;flex:1}
   .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .n{font-weight:600}.s{color:var(--text2);font-size:12px}
@@ -48,10 +52,10 @@
   @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}`;
 
   const T = /^es/i.test(navigator.language)
-    ? { gen: 'Generar y guardar contraseña', save: 'Guardada', update: 'Actualizada', undo: 'Deshacer', undone: 'Deshecho', locked: 'Clavero está bloqueado',
+    ? { all: 'Rellenar todo', piece: 'Elegir un dato', choose: '¿Qué va aquí?', badge: 'Rellenar con Clavero', gen: 'Generar y guardar contraseña', save: 'Guardada', update: 'Actualizada', undo: 'Deshacer', undone: 'Deshecho', locked: 'Clavero está bloqueado',
       tab: 'Tab para rellenar', noname: 'Sin nombre', master: 'pide contraseña maestra', askSave: '¿Guardar contraseña en Clavero?', askUpdate: '¿Actualizar contraseña en Clavero?',
       never: 'Nunca en este sitio', later: 'Ahora no', doSave: 'Guardar', doUpdate: 'Actualizar', close: 'Cerrar', reprompt: 'Este elemento pide la contraseña maestra: rellénalo desde el icono de Clavero.' }
-    : { gen: 'Generate and save password', save: 'Saved', update: 'Updated', undo: 'Undo', undone: 'Undone', locked: 'Clavero is locked',
+    : { all: 'Fill everything', piece: 'Choose one piece', choose: 'What goes here?', badge: 'Fill with Clavero', gen: 'Generate and save password', save: 'Saved', update: 'Updated', undo: 'Undo', undone: 'Undone', locked: 'Clavero is locked',
       tab: 'Tab to fill', noname: 'No name', master: 'asks for master password', askSave: 'Save password in Clavero?', askUpdate: 'Update password in Clavero?',
       never: 'Never on this site', later: 'Not now', doSave: 'Save', doUpdate: 'Update', close: 'Close', reprompt: 'This item asks for the master password: fill it from the Clavero icon.' };
 
@@ -98,8 +102,8 @@
   }
 
   // typing: the list follows what the user writes, and Tab takes the first entry.
-  function show(anchor, { matches = [], locked, typing, onPick, onGenerate, onUnlock }) {
-    const key = JSON.stringify([!!locked, !!typing, matches.map((m) => m.id)]);
+  function show(anchor, { matches = [], locked, typing, title, sub, onPick, onPieces, onGenerate, onUnlock }) {
+    const key = JSON.stringify([!!locked, !!typing, title, matches.map((m) => m.id)]);
     const again = menu?.anchor === anchor;
     if (again && menu.key === key) return;
     hide();
@@ -120,13 +124,19 @@
       buttons.push(b);
       l.box.append(b);
     };
-    l.box.append(h('div', 'head', first ? `Clavero · ${T.tab}` : 'Clavero'));
+    l.box.append(h('div', 'head', title || (first ? `Clavero · ${T.tab}` : 'Clavero')));
     if (locked) item('Clavero', T.locked, '', () => { hide(); onUnlock?.(); });
     else for (const m of matches.slice(0, 20)) {
       item((m.name || '?').trim(), m.name || T.noname,
-        (m.username || m.subtitle || '') + (m.reprompt ? ` · ${T.master}` : ''), () => { hide(); onPick?.(m.id); });
+        [sub, m.username || m.subtitle].filter(Boolean).join(' · ') + (m.reprompt ? ` · ${T.master}` : ''), () => { hide(); onPick?.(m.id); });
     }
     if (first) buttons[0].classList.add('first');
+    if (onPieces && !locked) {
+      const b = button('link', () => { hide(); onPieces(); }, l.host);
+      b.textContent = T.piece;
+      buttons.push(b);
+      l.box.append(b);
+    }
     if (onGenerate && !locked) {
       const b = button('item gen', () => { hide(); onGenerate(); }, l.host);
       b.textContent = T.gen;
@@ -153,7 +163,7 @@
     const o = { capture: true, signal: off.signal };
     addEventListener('scroll', later, { ...o, passive: true });
     addEventListener('resize', later, o);
-    const outside = (e) => { const p = e.composedPath(); if (!p.includes(anchor) && !p.includes(l.host)) hide(); };
+    const outside = (e) => { const p = e.composedPath(); if (!p.includes(anchor) && !p.includes(l.host) && !p.includes(spot?.host)) hide(); };
     addEventListener('pointerdown', outside, o);
     addEventListener('focusin', outside, o);
     addEventListener('keydown', (e) => {
@@ -172,6 +182,40 @@
       const n = e.key === 'ArrowDown' ? i + 1 : (i < 0 ? buttons.length : i) - 1;
       buttons[(n + buttons.length) % buttons.length]?.focus();
     }, o);
+  }
+
+  // A small key at the end of the field. It stays while the person is in that field.
+  let spot = null;
+  function unbadge() { spot?.off.abort(); spot?.host.remove(); spot = null; }
+  function badge(anchor, onClick) {
+    if (spot?.anchor === anchor) return;
+    unbadge();
+    const l = layer(anchor.closest('dialog[open]') || document.documentElement), off = new AbortController();
+    spot = { ...l, anchor, off };
+    l.box.className = 'bare';
+    const b = button('key', onClick, l.host);
+    b.setAttribute('aria-label', T.badge);
+    b.title = T.badge;
+    b.append(cutKey('Clavero'));
+    l.box.append(b);
+    let raf = 0;
+    const place = () => {
+      raf = 0;
+      if (!anchor.isConnected) return unbadge();
+      const r = anchor.getBoundingClientRect(), wide = r.width > 150;
+      // Inside at the right; a list and a date keep their own arrow, and a narrow field gets it outside.
+      const arrow = anchor.localName !== 'input' && anchor.localName !== 'textarea' || anchor.type === 'date' || anchor.type === 'number' ? 28 : 6;
+      const left = wide ? r.right - 26 - arrow : r.right + 6 + 26 > innerWidth ? r.left - 32 : r.right + 6;
+      l.host.style.setProperty('left', Math.max(2, left) + 'px', 'important');
+      l.host.style.setProperty('top', (anchor.localName === 'textarea' ? r.top + 6 : r.top + (r.height - 26) / 2) + 'px', 'important');
+    };
+    const slow = () => { raf ||= requestAnimationFrame(place); }, o = { capture: true, signal: off.signal };
+    place();
+    addEventListener('scroll', slow, { ...o, passive: true });
+    addEventListener('resize', slow, o);
+    const away = (e) => { const p = e.composedPath(); if (!p.includes(anchor) && !p.includes(l.host) && !p.includes(menu?.host)) unbadge(); };
+    addEventListener('pointerdown', away, o);
+    addEventListener('focusin', away, o);
   }
 
   // Leaves the way it came; a notice that replaces it does not wait.
@@ -285,5 +329,5 @@
     b.textContent=T.undo;act.append(b);
   }
   const hideCode=()=>{if(toast?.otp)closeToast(true);};
-  H.menu = { offerCode, codeSaved, hideCode, show, hide, prompt, note, saved, reprompt: T.reprompt };
+  H.menu = { offerCode, codeSaved, hideCode, show, hide, badge, unbadge, all: T.all, choose: T.choose, prompt, note, saved, reprompt: T.reprompt };
 })();

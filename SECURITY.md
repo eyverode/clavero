@@ -23,7 +23,7 @@ Please don't disclose the vulnerability publicly until a fix has been released.
 
 ## What counts
 
-- A web page or a frame that gets a login, a card, a code or a passkey that is not for it, or without the click it needs.
+- A web page or a frame that gets a login, a card, a code or a passkey that is not for it, or without the click it needs. A passkey may be used without a click only on its own site, once until Chrome closes, with two seconds on screen to stop it.
 - A way to open the vault or its cloud copy, or to learn something of what is inside, without the master password or the recovery code.
 - One account reading, changing or deleting the cloud copy of another.
 - The master password, or the vault key, reaching the server of an account with an email. It should only get a value worked out from the password with Argon2id and its own salt.

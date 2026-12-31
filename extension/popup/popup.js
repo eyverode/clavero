@@ -3,6 +3,7 @@ import { codeRow } from "./rows.js";
 import { collect } from "../lib/migration.js";
 import { parseOtp,totp } from "../lib/totp.js";
 import { send, h, icon, toast, promptPassword, select, toggle, copy, confirmDialog, applyTheme, totpView, avatar, enter, fly, slide, googleButton, shake, unveil, refract, key, mark, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS } from '../ui/ui.js';
+import { ID_EXTRA, extras, isExtra } from '../lib/identity.js';
 import { strength } from '../lib/generate.js';
 import { start as doors } from '../ui/start.js';
 import { allowFolder } from '../ui/place.js';
@@ -204,7 +205,13 @@ async function vault() {
     let { items } = await (ahead || list());
     ahead = null;
     if (mine !== token || !scroll.isConnected) return;
+    // What belongs to the page that is open goes first, and Enter fills it right there.
+    const mineIds = new Set(forTab.items.map(s => s.id)), q = query.trim().toLowerCase();
+    const rank = s => [s.name, s.username].some(t => t?.toLowerCase().startsWith(q)) ? 0 : 1;
+    const found = query ? items.filter(s => mineIds.has(s.id)).sort((a, b) => rank(a) - rank(b)) : [];
+    if (query) items = [...found, ...items.filter(s => !mineIds.has(s.id)).sort((a, b) => rank(a) - rank(b))];
     first = query ? items[0] : null;
+    if (query) suggest(items);
     observer?.disconnect();
     const parts = [];
     if (status.sourceState?.error === 'folder_permission') parts.push(h('div', { class: 'notice ask-folder' }, icon('folder'),
@@ -214,6 +221,10 @@ async function vault() {
     const here = !query && TYPE_OF[filter] === 1 ? forTab.items.filter(s => !favorites || s.favorite) : [];
     if (here.length) parts.push(h('section', { class: 'section' },
       h('h3', null, 'En esta página'), pageKey(here[0]), here.length > 1 ? h('div', { class: 'list' }, here.slice(1).map(s => row(s, true))) : null));
+    if (found.length) {
+      parts.push(h('section', { class: 'section' }, h('h3', null, 'En esta página · ' + forTab.host.replace(/^www\./, '')), h('div', { class: 'list' }, found.map(s => row(s, true)))));
+      items = items.slice(found.length);
+    }
     if (hint && items.length && !query && !favorites && filter === 'all') parts.push(keepCopy());
     total.textContent = items.length;
     if (here.length < items.length) items = items.filter(s => !here.some(o => o.id === s.id)); // already on top
@@ -228,13 +239,10 @@ async function vault() {
         else { observer.unobserve(sentinel); observer.observe(sentinel); }
       };
       observer = new IntersectionObserver(es => es.some(e => e.isIntersecting) && more(), { root: scroll, rootMargin: '400px' });
-      parts.push(h('section', { class: 'section' }, query ? h('h3', null, `Resultados · ${items.length}`) : head, list, sentinel));
+      parts.push(h('section', { class: 'section' }, query ? h('h3', null, found.length ? `Otras llaves · ${items.length}` : `Resultados · ${items.length}`) : head, list, sentinel));
       more();
-      if (first?.type === 1 && first.host) {
-        list.firstChild.classList.add('first');
-        list.firstChild.querySelector('.sub').textContent = 'Enter abre y rellena · ' + (first.username || first.host);
-      }
-    } else {
+    }
+    if (!items.length && !found.length) {
       const some = query || favorites || filter !== 'all';
       if (!query) parts.push(head);
       parts.push(h('div', { class: 'empty' }, h('span', { class: 'avatar key' }, key(some ? query || 'Clavero' : 'Clavero')),
@@ -242,15 +250,29 @@ async function vault() {
         some ? null : h('button', { type: 'button', class: 'btn primary', on: { click: () => openOptions('import') } }, icon('upload'), 'Importar')));
     }
     scroll.replaceChildren(...parts);
+    if (first?.type === 1 && first.host) {
+      const top = scroll.querySelector('.list .row');
+      top.classList.add('first');
+      top.querySelector('.sub').textContent = (found.length ? 'Enter rellena aquí · ' : 'Enter abre y rellena · ') + (first.username || first.host);
+    }
     if (landing) fly(landing.rect, [...scroll.querySelectorAll('.row')].find(r => r.dataset.id === landing.id)?.querySelector('.avatar'));
     landing = null;
     scroll.scrollTop = 0;
   }
-  search.addEventListener('input', run(() => { query = search.value; return drawn = update(); }));
+  // Writes the rest of the name, selected: the next key replaces it and Enter takes it.
+  let grows = false;
+  function suggest(items) {
+    if (!grows || search.value !== query || document.activeElement !== search || search.selectionStart !== query.length) return;
+    const whole = items.flatMap(s => [s.name, s.username]).find(t => t?.toLowerCase().startsWith(query.toLowerCase()) && t.length > query.length);
+    if (!whole) return;
+    search.value = query + whole.slice(query.length);
+    search.setSelectionRange(query.length, search.value.length);
+  }
+  search.addEventListener('input', run(e => { grows = e.inputType === 'insertText' && !e.isComposing; query = search.value; return drawn = update(); }));
   search.addEventListener('keydown', e => {
     if (e.key === 'Enter') run(async () => {
       await drawn;
-      if (first?.type === 1 && first.host) await fill(first, 'openAndFill');
+      if (first?.type === 1 && first.host) await fill(first, forTab.items.some(o => o.id === first.id) ? 'fillTab' : 'openAndFill');
       else scroll.querySelector('.row')?.click();
     })();
     if (e.key === 'ArrowDown') { e.preventDefault(); scroll.querySelector('.row')?.focus(); }
@@ -333,10 +355,10 @@ async function detail(s, known, picture) {
         title: 'Tratamiento', firstName: 'Nombre', middleName: 'Segundo nombre', lastName: 'Apellido', username: 'Usuario', company: 'Empresa',
         email: 'Correo', phone: 'Teléfono', ssn: 'Documento', passportNumber: 'Pasaporte', licenseNumber: 'Licencia',
         address1: 'Dirección', address2: 'Dirección 2', address3: 'Dirección 3', city: 'Ciudad', state: 'Departamento', postalCode: 'Código postal', country: 'País',
-      }).map(([key, label]) => kv(label, i[key], { secret: ['ssn', 'passportNumber', 'licenseNumber'].includes(key) }))),
+      }).map(([key, label]) => kv(label, i[key], { secret: ['ssn', 'passportNumber', 'licenseNumber'].includes(key) })).concat(ID_EXTRA.map(([key, label]) => kv(label, extras(item)[key])))),
       k && section('Clave SSH', [kv('Clave privada', k.privateKey, { secret: true }), kv('Clave pública', k.publicKey, { mono: true }), kv('Huella', k.keyFingerprint, { mono: true })]),
       item.fields?.length ? section('Campos personalizados', item.fields.map(f => {
-        if (f.type === 3) return null;
+        if (f.type === 3 || isExtra(item, f)) return null;
         return kv(f.name || 'Campo', f.type === 2 ? (String(f.value) === 'true' ? 'Sí' : 'No') : f.value, { secret: f.type === 1 });
       })) : null,
       section('Notas', [kv('Notas', item.notes)]),
@@ -382,7 +404,7 @@ function editor(source, password) {
     rows.push(CARD_KEYS.map(([k, label, secret]) => secret ? hidden(label, data, k) : field(label, data, k, k.startsWith('exp') ? { inputmode: 'numeric', maxlength: k === 'expYear' ? 4 : 2, placeholder: k === 'expYear' ? 'AAAA' : 'MM' } : {})),
       h('div', { class: 'field' }, h('span', null, 'Marca'), select({ value: data.brand || '', onChange: v => { data.brand = v || null; dirty = true; }, options: [{ value: '', label: 'Sin marca' }, ...brands.map(b => ({ value: b, label: b }))] })));
   }
-  if (part === 'identity') rows.push(ID_KEYS.map(([k, label, secret]) => secret ? hidden(label, data, k) : field(label, data, k)));
+  if (part === 'identity') rows.push(ID_KEYS.map(([k, label, secret]) => secret ? hidden(label, data, k) : field(label, data, k)), ID_EXTRA.map(([k, label]) => field(label, extras(d), k, k === 'birthDate' ? { placeholder: 'AAAA-MM-DD' } : {})));
   const leave = () => (d.id ? detail({ id: d.id, type: d.type, name: source.name, host: hostOf(d.login?.uris?.[0]?.uri), reprompt: 0 }, password) : vault());
   const cancel = run(async () => {
     if (dirty && !await confirmDialog({ title: 'Descartar cambios', text: 'Lo que escribiste no se guardará.', ok: 'Descartar', danger: true })) return;

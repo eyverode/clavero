@@ -1,5 +1,6 @@
 import {backupNotice} from '../ui/backupNotice.js';
 import { canPick, useDownloads, useFolder, allowFolder } from '../ui/place.js';
+import { ID_EXTRA, extras, isExtra } from '../lib/identity.js';
 import { DOWNLOAD, FOLDER } from '../lib/source.js';
 import { send, h, icon, toast, confirmDialog, promptPassword, select, toggle, copy, applyTheme, totpView, avatar, enter, slide, googleButton, shake, unveil, refract, key, mark, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS, bioAvailable, bioCreate, bioSecret } from '../ui/ui.js';
 
@@ -314,9 +315,10 @@ async function renderVault(page) {
         line(k.rpName || k.rpId, el('span', { class: 'value' }, k.userName || k.userDisplayName || ''), `${k.rpId} · creada ${fmtDate(k.creationDate)}`))));
     }
     if (item.card) body.push(section('Tarjeta', secret('Marca', item.card.brand), CARD_KEYS.map(([k, l, s]) => secret(l, item.card[k], { hidden: s }))));
-    if (item.identity) body.push(section('Identidad', ID_KEYS.map(([k, l, s]) => secret(l, item.identity[k], { hidden: s }))));
+    if (item.identity) body.push(section('Identidad', ID_KEYS.map(([k, l, s]) => secret(l, item.identity[k], { hidden: s })), ID_EXTRA.map(([k, l]) => secret(l, extras(item)[k]))));
     if (item.sshKey) body.push(section('Clave SSH', secret('Clave privada', item.sshKey.privateKey, { hidden: true }), secret('Clave pública', item.sshKey.publicKey, { mono: true }), secret('Huella', item.sshKey.keyFingerprint, { mono: true })));
-    if (item.fields?.length) body.push(section('Campos personalizados', item.fields.map(f =>
+    const own = (item.fields || []).filter(f => !isExtra(item, f));
+    if (own.length) body.push(section('Campos personalizados', own.map(f =>
       f.type === 2 ? line(f.name, el('span', { class: 'value' }, String(f.value) === 'true' ? 'Sí' : 'No'))
         : f.type === 3 ? line(f.name, el('span', { class: 'value muted' }, 'Vinculado'))
           : secret(f.name || 'Campo', f.value, { hidden: f.type === 1 }))));
@@ -387,7 +389,7 @@ async function renderVault(page) {
       await refresh();
       await open(id);
     }) } });
-    const dyn = (cls, make) => { const box = el('div', { class: cls }); const redraw = () => box.replaceChildren(...[make(redraw)].flat()); redraw(); return box; };
+    const dyn = (cls, make) => { const box = el('div', { class: cls }); const redraw = () => box.replaceChildren(...[make(redraw)].flat(Infinity).filter(Boolean)); redraw(); return box; };
 
     const general = [
       isNew && el('div', { class: 'field' }, el('span', {}, 'Tipo'), picker('Tipo', Object.entries(TYPES), d.type, v => { const keep = { name: d.name, notes: d.notes, folderId: d.folderId, favorite: d.favorite, fields: d.fields, reprompt: d.reprompt }; showEditor({ ...blank(Number(v)), ...keep }); })),
@@ -416,7 +418,7 @@ async function renderVault(page) {
     if (d.type === 3) specific.push(section('Tarjeta', el('div', { class: 'pad' },
       el('div', { class: 'field' }, el('span', {}, 'Marca'), picker('Marca', [['', 'Sin marca'], ...[...new Set([...CARD_BRANDS, d.card.brand].filter(Boolean))].map(b => [b, b])], d.card.brand || '', v => { d.card.brand = v || null; dirty(); })),
       CARD_KEYS.map(([k, l, s]) => s ? hidden(l, d.card, k) : text(l, d.card, k)))));
-    if (d.type === 4) specific.push(section('Identidad', el('div', { class: 'pad two' }, ID_KEYS.map(([k, l, s]) => s ? hidden(l, d.identity, k) : text(l, d.identity, k)))));
+    if (d.type === 4) specific.push(section('Identidad', el('div', { class: 'pad two' }, ID_KEYS.map(([k, l, s]) => s ? hidden(l, d.identity, k) : text(l, d.identity, k)), ID_EXTRA.map(([k, l]) => text(l, extras(d), k, k === 'birthDate' ? { placeholder: 'AAAA-MM-DD' } : {})))));
     if (d.type === 5) specific.push(section('Clave SSH', el('div', { class: 'pad' }, hidden('Clave privada', d.sshKey, 'privateKey'), text('Clave pública', d.sshKey, 'publicKey'), text('Huella', d.sshKey, 'keyFingerprint'))));
     // The private key is multiline: a password input would strip its newlines.
     if (d.type === 5) {
@@ -425,7 +427,8 @@ async function renderVault(page) {
     }
 
     const fields = section('Campos personalizados', dyn('pad', redraw => [
-      d.fields.map((f, i) => el('div', { class: 'custom' },
+      d.type === 4 && el('p', { class: 'muted' }, 'Clavero también rellena los tuyos donde el formulario use el mismo nombre: «Talla», «Profesión», «EPS»…'),
+      d.fields.map((f, i) => !isExtra(d, f) && el('div', { class: 'custom' },
         input(f.name, bind(f, 'name'), { label: 'Nombre del campo', placeholder: 'Nombre' }),
         f.type === 2 ? toggle({ checked: String(f.value) === 'true', label: 'Activado', onChange: v => { f.value = String(v); dirty(); } })
           : f.type === 3 ? el('span', { class: 'value muted' }, 'Vinculado')
@@ -822,7 +825,8 @@ function renderSettings(page) {
         sw('Ofrecer guardar contraseñas', 'savePrompt'),
         sw('Ofrecer guardar códigos QR', 'offerCodes', 'Clavero lee el QR solo cuando pulsas Guardar.'),
         line('Registro en un clic', toggle({ checked: settings.quickSignup !== false, label: 'Registro en un clic', onChange: v => save({ quickSignup: v }) }), 'Rellena tus datos y una contraseña nueva, y la guarda al enviar.'),
-        sw('Usar passkeys con Clavero', 'passkeys')),
+        sw('Usar passkeys con Clavero', 'passkeys'),
+        sw('Entrar al momento con tu passkey', 'passkeyNow', 'Cuando una web te pide la passkey, Clavero la usa sin preguntar. Apágalo para elegir siempre tú.')),
       section('',
         fold('Usuarios predeterminados', count(settings.defaultUsers?.length, 'usuario', 'usuarios'), el('p', { class: 'muted' }, 'Cuando haya varias cuentas, se rellena la que empiece por estos textos, en este orden. En un registro se usa el primero que aún no tenga cuenta en esa web.'), users, addForm(userInput, async v => {
           const list = settings.defaultUsers || [];

@@ -71,30 +71,36 @@
     put(el, code, explicit);
   }
 
-  const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const plain = H.plain;
 
   // A list the page or the user already chose from is only changed by an explicit pick.
-  function setSelect(el, wanted, explicit) {
+  function setSelect(el, wanted, explicit, key) {
     if (!explicit && (filled.has(el) || el.selectedIndex > 0)) return;
-    const list = wanted.filter(Boolean).map(plain), options = [...el.options];
-    const o = list.map((w) => options.find((x) => plain(x.value) === w || plain(x.text) === w)).find(Boolean)
-      || options.find((x) => list.some((w) => w.length > 3 && plain(x.text).length > 3 && (plain(x.text).startsWith(w) || w.startsWith(plain(x.text)))));
+    const o = H.idPick([...el.options].map((x) => ({ value: x.value, text: x.text })), wanted.filter(Boolean), key);
     if (!o) return;
     filled.add(el);
     setValue(el, o.value);
     glow(el);
   }
 
-  // "CO", "Colombia": every way to write the same country, the full name in the browser's language first.
-  function countryNames(country) {
-    const langs = [navigator.language, 'es', 'en'].map((l) => new Intl.DisplayNames(l, { type: 'region', fallback: 'none' }));
-    const of = (code) => langs.map((d) => d.of(code)).filter(Boolean);
-    let code = /^[a-z]{2}$/i.test(country.trim()) ? country.trim().toUpperCase() : '';
-    for (let a = 65; !code && a < 91; a++) for (let b = 65; !code && b < 91; b++) {
-      const c = String.fromCharCode(a, b);
-      if (of(c).some((n) => plain(n) === plain(country))) code = c;
+  // A list the site draws by itself: open it as a person would, and take the option once it shows.
+  const press = (el) => { for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) el.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, { bubbles: true, cancelable: true, composed: true, button: 0 })); };
+  async function choose(el, wanted, key) {
+    filled.add(el);
+    const box = el.localName === 'input', before = box ? el.value : el.textContent;
+    press(el);
+    if (box && !el.readOnly) setValue(el, wanted[0]);
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 80));
+      if (!el.isConnected) return;
+      const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns'), root = (id && el.getRootNode().getElementById?.(id)) || document;
+      const list = [...root.querySelectorAll('[role=option]')].filter((o) => o.getAttribute('aria-disabled') !== 'true' && H.visible(o));
+      const hit = H.idPick(list.map((o) => ({ o, value: o.dataset.value || '', text: o.textContent })), wanted, key);
+      if (hit) { press(hit.o); glow(el); return; }
     }
-    return code ? [...new Set([...of(code), code])] : [country];
+    if (box && !el.readOnly) setValue(el, before);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    filled.delete(el);
   }
 
   const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -114,22 +120,43 @@
     }
   }
 
-  function fillIdentity(f, id, explicit = true) {
-    const v = { ...id, fullName: [id.firstName, id.middleName, id.lastName].filter(Boolean).join(' ') };
-    for (const [k, el] of Object.entries(f)) {
-      if (!v[k]) continue;
-      const names = k === 'country' ? countryNames(v[k]) : [v[k]];
-      if (el.localName === 'select') setSelect(el, names, explicit);
-      else put(el, names[0], explicit);
+  // explicit: a click asked for it. What the person typed in other fields stays as it is.
+  let later = [];
+  async function fillIdentity(d, id, explicit = true, anchor) {
+    later.forEach(clearTimeout);
+    const lists = writeIdentity(d, id, explicit, anchor);
+    // Cities that load after the state, steps that open as others are filled.
+    const url = location.href;
+    later = [350, 1000, 2200, 4500].map((ms) => setTimeout(() => { if (location.href === url && !dead) writeIdentity(detectAt(anchor), id, false); }, ms));
+    for (const [el, list, k] of lists) await choose(el, list, k); // one at a time: only one can be open
+  }
+  function writeIdentity(d, id, explicit, anchor) {
+    const f = explicit || !Object.keys(d.identity).length ? d.idFields : d.identity, v = H.idValues(id, f), lists = [];
+    if (!explicit && !later.length && !Object.keys(d.identity).length) return lists;
+    for (const [k, el] of [...Object.entries(f), ...d.again]) {
+      if (!v[k] || (explicit && el !== anchor && typed.has(el) && el.value)) continue;
+      if (el.localName === 'select') setSelect(el, v[k], explicit, k);
+      else if (el.getAttribute('role') === 'combobox' || el.localName === 'button') { if (explicit) lists.push([el, v[k], k]); }
+      else put(el, H.idWrite(el, k, v[k]), explicit);
     }
+    // The person's own fields go where the form uses the same words.
+    const own = [...(id.custom || [])];
+    for (const [name, el] of d.own) put(el, own.find((c) => c[0] === name)?.[1], explicit);
+    if (own.length) for (const el of d.unknown) {
+      const h = ` ${plain(`${H.hint(el)} ${H.beside(el)}`)} `, c = own.find(([name]) => plain(name).length > 2 && h.includes(` ${plain(name)} `));
+      if (!c || (typed.has(el) && el.value)) continue;
+      if (el.localName === 'select') setSelect(el, [c[1]], explicit); else if (el.localName !== 'button') put(el, c[1], explicit);
+    }
+    if (explicit) for (const [k, list] of H.choices(d.root)) { const hit = v[k] && !f[k] && H.idPick(list, v[k], k); if (hit) hit.el.click(); }
+    return lists;
   }
 
   // Detection scoped to the form of `anchor` when it has one.
-  const detectAt = (anchor) => H.detect(anchor?.isConnected && anchor.form ? anchor.form : document);
+  const detectAt = (anchor) => { const root = anchor?.isConnected && anchor.form ? anchor.form : document; return Object.assign(H.detect(root, anchor), { root }); };
 
   function apply(fill, explicit, anchor, d = detectAt(anchor)) {
     if (fill.kind === 'card') return fillCard(d.card, fill.card);
-    if (fill.kind === 'identity') return fillIdentity(d.identity, fill.identity);
+    if (fill.kind === 'identity') return fillIdentity(d, fill.identity, true, anchor);
     if (fill.kind === 'totp') return putTotp(d.totp, fill.totp, explicit);
     if (explicit) chosen = fill;
     put(d.username, fill.username, explicit);
@@ -186,11 +213,13 @@
       hasTotp: !!d.totp,
       hasCard: Object.keys(d.card).length > 0,
       hasIdentity: Object.keys(d.identity).length > 0,
+      signs: d.unknown.slice(0, 60).map(H.sign),
       signup: signupForm(d),
       wantsEmail: wantsEmail(d.username),
     });
     if (!res?.ok) return;
     cfg = res;
+    if (res.learned) H.learned = new Map([...(H.learned || []), ...res.learned]);
     scheduleOffer();
     matches = res.locked ? null : res.matches;
     showPrompt(res.pending);
@@ -204,11 +233,11 @@
       put(now.username, now.identity.email && !wantsEmail(now.username) ? username.split('@')[0] : username, false);
       if (signupForm(now)) {
         now.newPasswords.forEach((t) => put(t, password, false));
-        fillIdentity(now.identity, { ...res.identity, username: username.split('@')[0], ...(email && { email }) }, false);
+        fillIdentity(now, { ...res.identity, username: username.split('@')[0], ...(email && { email }) }, false);
         return;
       }
     }
-    if (res.identity) fillIdentity(now.identity, res.identity, false);
+    if (res.identity && Object.keys(now.identity).length) fillIdentity(now, res.identity, false);
     // signup / change-password forms never get the old password
     if (now.newPasswords.length && !now.password) return;
     if (fill?.kind === 'login') {
@@ -284,7 +313,7 @@
     if (dead) return;
     // cheap bail out: nothing to do on pages without inputs
     const d = H.detect();
-    const fresh = [d.username, d.password, d.totp, ...d.newPasswords, d.card.number, ...Object.values(d.identity)]
+    const fresh = [d.username, d.password, d.totp, ...d.newPasswords, d.card.number, ...Object.values(d.identity), ...(d.unknown.length > 1 ? d.unknown : [])]
       .filter((el) => el && !seen.has(el));
     fresh.forEach((el) => seen.add(el));
     if (fresh.length || (top_ && !asked)) ready(d);
@@ -294,10 +323,11 @@
   const keyOf = (o, el) => Object.keys(o).find((k) => o[k] === el);
 
   async function openMenu(el) {
-    if (!cfg.inlineMenu || cfg.blocked || !secure || el?.localName !== 'input') return;
+    if (!cfg.inlineMenu || cfg.blocked || !secure || !el) return;
     const d = detectAt(el);
+    if (openIdentity(el, d) || el.localName !== 'input') return;
     const isNew = d.newPasswords.includes(el);
-    const kind = el === d.username || el === d.password || isNew ? 'login' : el === d.totp ? 'totp' : keyOf(d.card, el) ? 'card' : keyOf(d.identity, el) ? 'identity' : null;
+    const kind = el === d.username || el === d.password || isNew ? 'login' : el === d.totp ? 'totp' : keyOf(d.card, el) ? 'card' : null;
     if (!kind && el.type !== 'password') return;
     let list = [];
     let locked = false;
@@ -319,6 +349,48 @@
       onGenerate: el.type === 'password' && sameOrigin && top_ ? () => quickSave(el) : undefined,
       onUnlock: () => send('page.openPopup'),
     });
+  }
+
+  // ---------- the person's data ----------
+  const personal = (el, d) => el !== d.username && el !== d.password && el !== d.totp && !d.newPasswords.includes(el) && !keyOf(d.card, el)
+    && (keyOf(d.idFields, el) || d.again.find((x) => x[1] === el)?.[0] || d.own.some((x) => x[1] === el) && 'own'
+      || (d.unknown.includes(el) && (Object.keys(d.idFields).length || d.unknown.length > 2) && 'unknown'));
+
+  // The key next to the field, and the list below it while the field is empty.
+  function openIdentity(el, d) {
+    const key = personal(el, d);
+    if (!key || (!cfg.identities && !cfg.locked)) return false;
+    if (cfg.locked && key === 'unknown') return true;
+    H.menu.badge(el, () => identityMenu(el, key, true));
+    if (key !== 'unknown' && el.localName === 'input' && !el.value) identityMenu(el, key);
+    return true;
+  }
+  async function identityMenu(el, key, clicked) {
+    const r = await send('page.matches', { kind: 'identity' });
+    if (!r?.ok) return;
+    if (r.locked) { if (clicked) return send('page.openPopup'); return H.menu.show(el, { locked: true, onUnlock: () => send('page.openPopup') }); }
+    const list = r.matches || [], known = key !== 'unknown';
+    const all = async (id) => { const f = await fetchFill(id, 'identity'); if (f) { H.menu.hide(); apply(f, true, el); } };
+    if (clicked && known && list.length === 1) return all(list[0].id); // one person, one click
+    if (!clicked && H.deepActive() !== el) return;
+    if (!known && list.length === 1) return piecesMenu(el, list[0].id);
+    H.menu.show(el, { matches: list, sub: known ? H.menu.all : '', onPick: known ? all : (id) => piecesMenu(el, id), onPieces: known && list[0] ? () => piecesMenu(el, list[0].id) : undefined });
+  }
+  // One piece for one field. The site is remembered, so the next time it goes there by itself.
+  async function piecesMenu(el, id) {
+    const f = await fetchFill(id, 'identity', true);
+    if (!f) return;
+    H.menu.show(el, { matches: H.idPieces(f.identity), title: H.menu.choose, onPick: (key) => putPiece(el, key, f.identity) });
+  }
+  function putPiece(el, key, id) {
+    const own = key.startsWith('custom:'), list = own ? [id.custom.find((c) => c[0] === key.slice(7))?.[1]] : H.idValues(id, {})[key];
+    if (!list?.[0]) return;
+    if (el.localName === 'select') setSelect(el, list, true, key);
+    else if (el.localName === 'button' || el.getAttribute('role') === 'combobox') choose(el, list, key);
+    else put(el, own ? list[0] : H.idWrite(el, key, list), true);
+    const sign = H.sign(el);
+    (H.learned ||= new Map()).set(sign, key);
+    send('page.learn', { sign, key });
   }
 
   // ---------- typing ----------
@@ -368,7 +440,14 @@
       if (!q || !list.length || (list.length === 1 && done)) return H.menu.hide();
       return H.menu.show(el, { matches: list, typing: !done, onPick: pick('login') });
     }
-    const kind = keyOf(d.card, el) ? 'card' : keyOf(d.identity, el) ? 'identity' : null;
+    const key = !keyOf(d.card, el) && personal(el, d);
+    if (key) {
+      if (query.trim().length < 2 || !cfg.identities) return H.menu.hide();
+      const r = await send('page.typed', { query });
+      if (el.value !== query || H.deepActive() !== el) return;
+      return H.menu.show(el, { matches: (r?.found || []).filter((x) => x.value !== query).map((x) => ({ id: x.value, name: x.value, username: H.idLabel(x.key) })), typing: true, onPick: (value) => put(el, value, true) });
+    }
+    const kind = keyOf(d.card, el) ? 'card' : null;
     if (!kind || !query) return H.menu.hide();
     const r = await send('page.matches', { kind, field: keyOf(d[kind], el), query });
     if (el.value !== query || H.deepActive() !== el) return;
@@ -383,13 +462,14 @@
   }
 
   const target = (e) => e.composedPath()[0];
-  const onFocus = (e) => { if (e.isTrusted && target(e)?.localName === 'input') openMenu(target(e)); };
+  const FIELD = 'input,select,textarea,button[aria-haspopup=listbox],[role=combobox]';
+  const onFocus = (e) => { const el = target(e)?.closest?.(FIELD); if (e.isTrusted && el) openMenu(el); };
   document.addEventListener('focusin', onFocus, true);
   document.addEventListener('click', onFocus, true);
 
   document.addEventListener('input', (e) => {
     const el = target(e);
-    if (!e.isTrusted || el?.localName !== 'input') return;
+    if (!e.isTrusted || !/^(input|textarea)$/.test(el?.localName)) return;
     typed.add(el);
     onType(el, e);
   }, true);
@@ -501,7 +581,7 @@
       H.menu.hide();
       if (!msg.locked) {
         const d = H.detect();
-        if (d.username || d.password || d.totp) ready(d);
+        if (d.username || d.password || d.totp || Object.keys(d.idFields).length) ready(d);
       }
       reply({ ok: true });
     }

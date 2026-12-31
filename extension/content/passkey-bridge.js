@@ -18,6 +18,7 @@
   function close() {
     if (!current) return;
     clearInterval(current.timer);
+    clearTimeout(current.soon);
     current.host?.remove();
     current = null;
   }
@@ -43,7 +44,8 @@
     }
     if (current) return reply(d.rid, { fallback: true });
     current = { rid: d.rid };
-    start(d).catch(() => finish(d.rid));
+    // Asked before anything waits: the click expires. A page nobody is looking at never signs in by itself.
+    start(d, !document.hasFocus() ? '' : navigator.userActivation?.isActive ? 'click' : 'load').catch(() => finish(d.rid));
   });
 
   const auto = async options => signedIn ? {} : call('passkey.auto', { options }).catch(() => ({}));
@@ -59,17 +61,30 @@
   }
   chrome.runtime.onMessage.addListener(msg => { if (msg?.type === 'cs.lockState' && !msg.locked && waiting) conditional(); });
 
-  async function start(req) {
+  async function start(req, turn) {
     const { rid, op, options } = req;
     if (op === 'get') {
       const { response } = await auto(options);
       if (current?.rid !== rid) return;
       if (response) { signedIn = true; return finish(rid, { response }); }
     }
-    const q = await call('passkey.query', { op, options });
+    const q = await call('passkey.query', { op, options, turn });
     if (current?.rid !== rid) return;
     if (!q.handled || (!q.locked && op === 'get' && !q.candidates?.length)) return finish(rid);
-    render(req, q);
+    if (q.go === 'now' && await enter(req, q, turn)) return;
+    if (current?.rid === rid) render(req, q, turn);
+  }
+
+  // The passkey nobody had to choose. False if its turn was gone: the list is shown instead.
+  async function enter({ rid, options }, q, turn) {
+    const c = q.candidates[0];
+    const r = await call('passkey.get', { options, id: c.id, credentialId: c.credentialId, turn }).catch(() => null);
+    if (current?.rid !== rid) return true;
+    q.go = '';
+    if (!r) return false;
+    finish(rid, { response: r.response });
+    notice(c.userName || c.name);
+    return true;
   }
 
   const CSS = `
@@ -86,6 +101,13 @@ button.primary:hover{background:color-mix(in srgb,#000 14%,var(--fill))}
 button.account{display:block;text-align:left;overflow-wrap:anywhere}
 button.account small{display:block;color:inherit;opacity:.85}
 button.plain{background:none;color:var(--accent)}
+button.primary small{display:block;font-weight:400}
+button.going{position:relative;overflow:hidden;box-shadow:inset 0 0 0 2px var(--accent)}
+button.going::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transform-origin:left;animation:go 2s linear both}
+@keyframes go{from{transform:scaleX(0)}}
+.said{padding:14px 18px;width:auto}
+.said b{display:block;font-size:15px}
+.said span{color:var(--text2);overflow-wrap:anywhere}
 .list{max-height:240px;overflow:auto;padding:2px}
 @media (prefers-color-scheme:dark){
  .card{--text2:#c9b2b1;--soft:#35211f;--accent:#ff98a2;--fill:#c81e39;color:#fbf1f0;background:#241617;box-shadow:0 0 0 1px rgba(251,241,240,.16),0 14px 38px rgba(0,0,0,.5)}}
@@ -98,17 +120,32 @@ button.plain{background:none;color:var(--accent)}
     return n;
   }
 
-  function render(req, q) {
-    const { rid, op, options } = req;
+  function frame(role) {
     const host = document.createElement('div');
     host.setAttribute('popover', 'manual');
     host.style.cssText = 'all:initial!important;position:fixed!important;top:0!important;right:0!important;z-index:2147483647!important;opacity:1!important';
-    const root = host.attachShadow({ mode: 'closed' });
     const card = el('div', '', 'card');
-    card.setAttribute('role', 'dialog');
+    card.setAttribute('role', role);
     card.setAttribute('aria-label', 'Clavero');
-    const style = el('style', CSS);
-    root.append(style, card);
+    host.attachShadow({ mode: 'closed' }).append(el('style', CSS), card);
+    return { host, card, show() {
+      document.documentElement.append(host);
+      try { host.showPopover(); } catch { /* z-index is enough */ }
+    } };
+  }
+
+  // Which account it was, since nobody chose it.
+  function notice(who) {
+    const { host, card, show } = frame('status');
+    card.classList.add('said');
+    card.append(el('b', 'Clavero usó tu passkey'), el('span', who));
+    show();
+    setTimeout(() => host.remove(), 3000);
+  }
+
+  function render(req, q, turn) {
+    const { rid, op, options } = req;
+    const { host, card, show } = frame('dialog');
 
     let shownAt = performance.now();
     let busy = false;
@@ -131,6 +168,17 @@ button.plain{background:none;color:var(--accent)}
       } catch { finish(rid); }
     };
 
+    // The user moved towards the card: they decide.
+    const hold = () => {
+      if (!current?.soon || busy) return;
+      clearTimeout(current.soon);
+      current.soon = 0;
+      card.querySelector('.going')?.classList.remove('going');
+      card.querySelector('.stop')?.remove();
+    };
+    card.addEventListener('pointermove', e => { if (e.isTrusted) hold(); });
+    card.addEventListener('keydown', e => { if (e.isTrusted) hold(); });
+
     const draw = () => {
       shownAt = performance.now();
       const rp = q.rpId || options.rpId || options.rp?.id || location.hostname;
@@ -141,12 +189,15 @@ button.plain{background:none;color:var(--accent)}
             call('page.openPopup').catch(() => {});
             clearInterval(current.timer);
             current.timer = setInterval(async () => {
-              const next = await call('passkey.query', { op, options }).catch(() => null);
+              // Unlocking is the click: there is nothing else to ask.
+              const next = await call('passkey.query', { op, options, turn: 'click' }).catch(() => null);
               if (current?.rid !== rid || !next || next.locked) return;
               clearInterval(current.timer);
               if (!next.handled || (op === 'get' && !next.candidates?.length)) return finish(rid);
               q = next;
-              draw();
+              turn = 'click';
+              if (q.go === 'now' && await enter(req, q, turn)) return;
+              if (current?.rid === rid) draw();
             }, 1000);
           }));
       } else if (op === 'get') {
@@ -159,17 +210,34 @@ button.plain{background:none;color:var(--accent)}
           list.append(b);
         }
         card.append(list);
+        if (q.go === 'soon') {
+          q.go = '';
+          list.firstChild.classList.add('going');
+          card.append(button('Elegir yo', 'stop', hold));
+          current.soon = setTimeout(async () => {
+            busy = true;
+            if (await enter(req, q, turn)) return;
+            busy = false;
+            draw();
+          }, 2000);
+        }
+      } else if (q.exists) {
+        card.append(el('h2', 'Ya tienes una passkey aquí'), el('p', `Clavero ya guarda la de esta cuenta en ${rp}.`),
+          button('Entendido', 'primary', () => finish(rid, { exists: true })));
       } else {
         const user = options.user?.name || options.user?.displayName || '';
         card.append(el('h2', 'Guardar passkey en Clavero'), el('p', user ? `${user} en ${rp}` : rp));
         const list = el('div', '', 'list');
-        for (const c of q.candidates || []) {
-          const b = button(c.name || c.userName || 'Elemento', 'account', () =>
+        for (const [i, c] of (q.candidates || []).entries()) {
+          const first = q.best && i === 0;
+          const b = button(first ? `Guardar en ${c.userName || c.name}` : c.name || c.userName || 'Elemento', first ? 'account primary' : 'account', () =>
             sign('passkey.create', { options, itemId: c.id }));
-          b.append(el('small', c.userName ? `Añadir a ${c.userName}` : 'Añadir a este elemento'));
+          b.append(el('small', c.has ? 'Reemplaza la passkey que ya tiene'
+            : first ? (q.best === 'user' ? 'Es la cuenta con la que estás' : 'Es la última que usaste aquí')
+              : c.userName ? `Añadir a ${c.userName}` : 'Añadir a este elemento'));
           list.append(b);
         }
-        card.append(list, button(q.candidates?.length ? 'Guardar como nuevo' : 'Guardar passkey', 'primary',
+        card.append(list, button(q.candidates?.length ? 'Guardar como cuenta nueva' : 'Guardar passkey', q.best ? '' : 'primary',
           () => sign('passkey.create', { options })));
       }
       card.append(button('Usar el navegador', 'plain', () => finish(rid)));
@@ -177,7 +245,6 @@ button.plain{background:none;color:var(--accent)}
 
     current.host = host;
     draw();
-    document.documentElement.append(host);
-    try { host.showPopover(); } catch { /* z-index is enough */ }
+    show();
   }
 })();

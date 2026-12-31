@@ -54,7 +54,7 @@ try{
   }
   // Everything that was in the long page is still here.
   const all={
-    Rellenar:['Rellenar al cargar la página','Menú dentro de los campos','Ofrecer guardar contraseñas','Ofrecer guardar códigos QR','Registro en un clic','Usar passkeys con Clavero','Usuarios predeterminados','Webs donde Clavero no aparece','Coincidencia predeterminada','Usar Clavero en incógnito','Desactivar el guardado de contraseñas de Chrome'],
+    Rellenar:['Rellenar al cargar la página','Menú dentro de los campos','Ofrecer guardar contraseñas','Ofrecer guardar códigos QR','Registro en un clic','Usar passkeys con Clavero','Entrar al momento con tu passkey','Usuarios predeterminados','Webs donde Clavero no aparece','Coincidencia predeterminada','Usar Clavero en incógnito','Desactivar el guardado de contraseñas de Chrome'],
     Seguridad:['Desbloquear con PIN','Desbloquear con huella o rostro','Bloquear tras inactividad','Bloquear al bloquear el equipo','Bloquear al reiniciar el navegador','Vaciar portapapeles','Cambiar la contraseña maestra','Borrar Clavero de este equipo'],
     Aspecto:['Tema','Sonidos'],
     Copias:['Traer contraseñas de otro gestor','Sacar tus datos',...(HOST?['Cifrar con la contraseña maestra','Cambiar el archivo']:[])],

@@ -130,6 +130,7 @@
       const p = {
         timer: setTimeout(useNative, 1000), // no bridge (extension reloaded)
         done(d) {
+          if (d.exists) { end(); return reject(new DOMException('The authenticator was previously registered.', 'InvalidStateError')); }
           if (!d.response) return useNative();
           end();
           try { resolve(build(op, d.response)); } catch (e) { reject(e); }

@@ -1,3 +1,4 @@
+import { fullIdentity, typedValues } from '../lib/identity.js';
 import { enrollment } from '../bg/enroll.js';
 import { strong } from '../lib/backup.js';
 import { installCloud } from '../cloud/sync.js';
@@ -8,7 +9,7 @@ import { generate, strength } from '../lib/generate.js';
 import { parseImport, bitwardenRaw, rawFor, openSealed } from '../lib/import.js';
 import { exportVault, seal, ROUNDS } from '../lib/export.js';
 import { emptyVault, upsertItem, removeItem, restoreItem, mergeImport, mergeVaults, summarize, report } from '../lib/vault.js';
-import { matchLogins, matchTyped, pickDefault, pickPriority, pickEmail, pickSignup, parseUri, clearCache } from '../lib/match.js';
+import { matchLogins, matchTyped, pickDefault, pickPriority, pickAccount, pickEmail, pickSignup, parseUri, clearCache } from '../lib/match.js';
 import { registrableDomain } from '../lib/psl.js';
 import { validRpId, createCredential, getAssertion } from '../lib/passkey.js';
 import { native, stat, readFile, writeFile, DOWNLOAD, saveDownload, downloadThere, FOLDER, saveFolder, folderThere, folderOpen, keepFolder } from '../lib/source.js';
@@ -16,7 +17,7 @@ import { native, stat, readFile, writeFile, DOWNLOAD, saveDownload, downloadTher
 const { local, session } = chrome.storage;
 const KDF = { memKiB: 65536, iters: 3, lanes: 4 };
 const DEFAULTS = {
-  sourcePath: '', sourceEncrypt: true, offerCodes: true, defaultUsers: [], quickSignup: true, autofillOnLoad: true, inlineMenu: true, savePrompt: true, passkeys: true,
+  sourcePath: '', sourceEncrypt: true, offerCodes: true, defaultUsers: [], quickSignup: true, autofillOnLoad: true, inlineMenu: true, savePrompt: true, passkeys: true, passkeyNow: true,
   defaultMatch: 0, lockMinutes: 15, lockOnIdle: true, lockOnRestart: true, clipboardSeconds: 30,
   blockedDomains: [], theme: 'auto', sounds: true,
   generator: { type: 'password', length: 20, upper: true, lower: true, digits: true, symbols: true, avoidAmbiguous: true, minDigits: 1, minSymbols: 1 },
@@ -385,7 +386,7 @@ async function fillOf(item, kind, secret) {
     const { cardholderName, brand, number, expMonth, expYear, code } = item.card;
     return { kind, id: item.id, card: { cardholderName, brand, number, expMonth, expYear, code } };
   }
-  if (kind === 'identity') return { kind, id: item.id, identity: { ...item.identity } };
+  if (kind === 'identity') return { kind, id: item.id, identity: fullIdentity(item) };
   if (kind === 'totp') return { kind, id: item.id, totp: secret ? await codeFor(item) : '' };
   return {
     kind: 'login', id: item.id, username: item.login.username || '',
@@ -928,17 +929,40 @@ async function passkeyContext(op, options, ctx) {
   return rpFor(op, options, page);
 }
 
+// Signing in without choosing: after a click, not twice in 15 seconds; with no click, once per site until Chrome closes.
+// So a page that rejects the passkey, or the one that follows signing out, gets the list instead of a loop.
+const turnStore = ctx => ctx.tab.incognito ? 'autoPasskeys' : 'passkeyTurns';
+async function turnFree(turn, rpId, ctx) {
+  if (!ctx.settings.passkeyNow || (turn !== 'click' && turn !== 'load')) return false;
+  const name = turnStore(ctx), last = (await session.get(name))[name]?.['last:' + rpId] || 0;
+  return turn === 'click' ? Date.now() - last > 15000 : !last;
+}
+async function takeTurn(rpId, ctx) {
+  const name = turnStore(ctx);
+  await session.set({ [name]: { ...(await session.get(name))[name], ['last:' + rpId]: Date.now() } });
+}
+
 const topSecure = ({ page, frameId, tab }) => frameId === 0 && isSecure(page) && webUrl(tab.url)?.origin === page.origin;
 const firstUser = (vault, settings, wantsEmail) => {
   const first = String(settings.defaultUsers?.[0] || '');
   return wantsEmail ? pickEmail(vault.items, first) : first;
 };
-// What a page gets without a click: never document numbers, which only go out when the user picks the identity.
+// What a page gets without a click: never documents or the birth date, which only go out when the user picks the identity.
 async function openIdentity(vault, page, settings) {
   const item = (await itemsFor('identity', vault, page, settings)).find(i => i.reprompt !== 1);
-  if (!item) return null;
-  const { ssn, passportNumber, licenseNumber, username, ...rest } = item.identity;
-  return rest;
+  return item ? fullIdentity(item, true) : null;
+}
+// What the person said goes in a field that nobody recognized. Kept by a salted hash, so the list does not tell which sites were visited.
+async function learnedKey(page, sign) {
+  let { learnSalt } = await local.get('learnSalt');
+  if (!learnSalt) await local.set({ learnSalt: learnSalt = b64(crypto.getRandomValues(new Uint8Array(16))) });
+  return b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${learnSalt}|${page.hostname}|${sign}`)), 0, 12));
+}
+async function learnedFor(page, signs) {
+  const { learned } = await local.get('learned');
+  if (!learned || !Array.isArray(signs)) return [];
+  const keys = await Promise.all(signs.slice(0, 60).map(async s => [s, learned[await learnedKey(page, text(s))]]));
+  return keys.filter(k => k[1]);
 }
 // Passwords Clavero generated on load (saved on submit) and undo records, both per tab.
 const tabSet = (name, tabId, value) => queue(async () => {
@@ -1047,7 +1071,9 @@ const CS = {
         out.quick = { username: firstUser(m.vault, settings, wantsEmail), email: '', password: '' };
       }
     }
-    if (settings.autofillOnLoad && msg.hasIdentity && topLevel && isSecure(page)) out.identity = await openIdentity(m.vault, page, settings);
+    out.learned = await learnedFor(page, msg.signs);
+    out.identities = isSecure(page) ? (await itemsFor('identity', m.vault, page, settings)).length : 0;
+    if (settings.autofillOnLoad && (msg.hasIdentity || out.learned.length) && topLevel && isSecure(page)) out.identity = await openIdentity(m.vault, page, settings);
     out.matches = found.map(mini);
     const wantedId = await openFillFor(tab.id);
     const asked = found.find(i => i.id === wantedId);
@@ -1065,6 +1091,24 @@ const CS = {
     if (typeof query !== 'string' || (kind !== 'card' && kind !== 'identity')) return { locked: false, matches: items.map(mini) };
     const { found, exact } = matchTyped(items, kind, field, query);
     return { locked: false, matches: found.map(mini), exact: exact && exact.reprompt !== 1 ? exact.id : null };
+  },
+  // Pieces of the identities that start with what the person is typing.
+  async 'page.typed'({ query }, { settings, page, blocked }) {
+    const m = await current();
+    if (!m || blocked || !isSecure(page)) return { found: [] };
+    return { found: typedValues((await itemsFor('identity', m.vault, page, settings)).filter(i => i.reprompt !== 1), text(query)) };
+  },
+  async 'page.learn'({ sign, key }, { page, blocked }) {
+    if (blocked || !text(sign) || !/^(custom:.{1,80}|[a-zA-Z0-9]{2,20})$/.test(text(key))) fail('forbidden');
+    await unlocked();
+    const at = await learnedKey(page, text(sign));
+    return queue(async () => {
+      const { learned = {} } = await local.get('learned');
+      delete learned[at];
+      learned[at] = key;
+      await local.set({ learned: Object.fromEntries(Object.entries(learned).slice(-500)) });
+      return {};
+    });
   },
   // quiet: filled while typing, not picked; page.submitted records the use.
   async 'page.fill'({ id, kind, quiet }, { settings, page, blocked }) {
@@ -1141,7 +1185,7 @@ const CS = {
   },
   async 'page.openPopup'() { await openPopup(); return {}; },
 
-  async 'passkey.query'({ op, options }, ctx) {
+  async 'passkey.query'({ op, options, turn }, ctx) {
     const none = { handled: false, locked: false, rpId: '', candidates: [] };
     if (op !== 'create' && op !== 'get') return none;
     const rpId = await passkeyContext(op, options, ctx);
@@ -1150,14 +1194,25 @@ const CS = {
     const m = await current();
     if (!m) return { handled: true, locked: true, rpId, candidates: [] };
     if (op === 'get') {
-      const candidates = usablePasskeys(m.vault, rpId, options)
+      const usable = usablePasskeys(m.vault, rpId, options), used = await getLastUsed();
+      const open = usable.filter(p => p.item.reprompt !== 1);
+      const best = pickPriority(open, ctx.settings.defaultUsers, p => [p.cred.userName, p.item.login.username])
+        || (usable.length === 1 ? open[0] : open.filter(p => used[p.item.id]).sort((a, b) => used[b.item.id] - used[a.item.id])[0]);
+      const candidates = (best ? [best, ...usable.filter(p => p !== best)] : usable)
         .map(({ item, cred }) => ({ id: item.id, credentialId: cred.credentialId, userName: cred.userName || item.login.username || '', name: item.name }));
-      return { handled: candidates.length > 0, locked: false, rpId, candidates };
+      // One passkey and a click: at once. Any doubt (several, or nobody clicked): the first of the list, with time to stop it.
+      const go = best && await turnFree(turn, rpId, ctx) ? (usable.length === 1 && turn === 'click' ? 'now' : 'soon') : '';
+      return { handled: candidates.length > 0, locked: false, rpId, candidates, go };
     }
-    if (hasExcluded(m.vault, rpId, options)) return { ...none, rpId };
-    const candidates = (await logins(m.vault, ctx.page.href, ctx.settings)).filter(i => i.reprompt !== 1)
-      .map(i => ({ id: i.id, credentialId: '', userName: i.login.username || '', name: i.name }));
-    return { handled: true, locked: false, rpId, candidates };
+    if (hasExcluded(m.vault, rpId, options)) return { ...none, handled: true, rpId, exists: true };
+    const handle = b64url(unb64url(String(options.user?.id || '')));
+    const has = i => (i.login.fido2Credentials || []).some(c => c.rpId === rpId && c.userHandle === handle);
+    const found = (await logins(m.vault, ctx.page.href, ctx.settings)).filter(i => i.reprompt !== 1);
+    const own = found.find(has);
+    const best = own ? { item: own, sure: true } : pickAccount(found, [options.user?.name, options.user?.displayName], await getLastUsed());
+    const candidates = (best ? [best.item, ...found.filter(i => i !== best.item)] : found)
+      .map(i => ({ id: i.id, credentialId: '', userName: i.login.username || '', name: i.name, has: has(i) }));
+    return { handled: true, locked: false, rpId, candidates, best: best ? (best.sure ? 'user' : 'last') : '' };
   },
   async 'passkey.create'({ options, itemId }, ctx) {
     const rpId = (await passkeyContext('create', options, ctx)) || fail('forbidden');
@@ -1187,7 +1242,7 @@ const CS = {
   // incognito window closes, so signing out or a rejected passkey never loops.
   async 'passkey.auto'({ options }, ctx) {
     const none = { locked: false, response: null };
-    if (!ctx.tab.incognito) return none;
+    if (!ctx.tab.incognito || !ctx.settings.passkeyNow) return none;
     const rpId = await passkeyContext('get', options, ctx);
     if (!rpId) return none;
     const m = await current();
@@ -1199,20 +1254,25 @@ const CS = {
     const first = await queue(async () => {
       const { autoPasskeys = {} } = await session.get('autoPasskeys');
       if (autoPasskeys[rpId] && autoPasskeys[rpId] !== ctx.documentId) return false;
-      await session.set({ autoPasskeys: { ...autoPasskeys, [rpId]: ctx.documentId } });
+      await session.set({ autoPasskeys: { ...autoPasskeys, [rpId]: ctx.documentId, ['last:' + rpId]: Date.now() } });
       return true;
     });
     if (!first) return none;
     await touch();
     return { ...none, response: await getAssertion({ fido2Credential: found.cred, options: { ...options, rpId }, origin: ctx.page.origin }) };
   },
-  async 'passkey.get'({ options, id, credentialId }, ctx) {
+  async 'passkey.get'({ options, id, credentialId, turn }, ctx) {
     const rpId = (await passkeyContext('get', options, ctx)) || fail('forbidden');
     const m = await unlocked();
     const found = passkeysOf(m.vault, rpId).find(p => p.item.id === id && p.cred.credentialId === credentialId) || fail('not_found');
     const allowed = wanted(options.allowCredentials);
     if (allowed.size && !allowed.has(credKey(credentialId))) fail('forbidden');
     if (found.item.reprompt === 1) fail('reprompt');
+    // `turn` comes only when nobody chose: checked again here, one request at a time.
+    await queue(async () => {
+      if (turn && !await turnFree(turn, rpId, ctx)) fail('turn');
+      await takeTurn(rpId, ctx);
+    });
     await touch();
     const response = await getAssertion({ fido2Credential: found.cred, options: { ...options, rpId }, origin: ctx.page.origin });
     await markUsed(id);

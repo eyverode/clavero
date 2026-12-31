@@ -72,8 +72,10 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 **Rellenar**
 - **Autorrelleno:** rellena al abrir la página, también en formularios de dos pasos, desde el menú del campo, el clic derecho o `Ctrl+Shift+L`. Elige primero la cuenta de tu primer usuario por defecto.
 - **Mientras escribes:** completa el usuario o el correo y pone su contraseña. Con tarjetas e identidades, `Tab` rellena la primera sugerencia.
-- **Tus datos:** con una identidad guardada, los formularios que piden nombre, dirección, teléfono y demás se rellenan solos. El número de documento y las tarjetas esperan a tu clic.
-- **Buscador rápido:** `Ctrl+Shift+Y`, unas letras y `Enter`. Abre la web y rellena la cuenta.
+- **Tus datos:** con una identidad guardada, los formularios que piden nombre, dirección, teléfono y demás se rellenan solos, también cuando sus campos no están bien rotulados. Se adapta a cada uno: apellidos juntos o separados, la fecha en un campo o en tres, el teléfono con o sin indicativo, ciudades que cargan después del departamento. Los documentos, tu fecha de nacimiento y las tarjetas esperan a tu clic.
+- **La llave en el campo:** haz clic en un campo sobre ti y aparece en él una llave pequeña. Con un clic rellena todo el formulario. Si Clavero no conoce un campo, eliges qué va ahí y lo recuerda para ese sitio.
+- **Buscador rápido:** `Ctrl+Shift+Y`, unas letras y `Enter`. Las cuentas de la página en la que estás salen primero, y el nombre se completa mientras escribes.
+- **Passkeys al momento:** cuando una web te pide la passkey, Clavero la usa sin abrir otra ventana. Si tienes varias, te las enseña y entra con la de siempre, salvo que elijas otra. Al crear una, propone primero la cuenta con la que estás. Se apaga en Ajustes.
 - **Passkeys en incógnito:** entra solo con la passkey de tu usuario por defecto en las webs que la piden al cargar, una vez por web. Activa antes «Permitir en modo Incógnito» en `chrome://extensions`. Si no hay passkey, rellena esa cuenta.
 
 **Códigos de dos pasos**
@@ -171,7 +173,7 @@ Para actualizar, cambia los archivos de la carpeta por los del ZIP nuevo y pulsa
 | **Rellenar una cuenta** | Abre la página. Si no se rellena, haz clic en el campo o pulsa `Ctrl+Shift+L`. |
 | **Buscar una cuenta** | `Ctrl+Shift+Y`, unas letras y `Enter`. |
 | **Crear una cuenta** | Haz clic en el campo de contraseña y elige **Generar y guardar contraseña**. |
-| **Rellenar una tarjeta o una identidad** | Empieza a escribir y pulsa `Tab`. |
+| **Rellenar una tarjeta o una identidad** | Haz clic en la llave del campo, o empieza a escribir y pulsa `Tab`. |
 | **Copiar el número, la fecha o el CVC** | Abre Clavero, elige **Tarjetas** y pulsa el botón de la tarjeta. |
 | **Traer tus contraseñas** | Expórtalas desde tu gestor actual e importa el archivo en Clavero. Después borra ese archivo: es texto plano. |
 | **Guardar un código de dos pasos** | En la página del QR, pulsa **Guardar** en el aviso de Clavero. Si no sale, abre Clavero, elige **Códigos** y pulsa **+**. |

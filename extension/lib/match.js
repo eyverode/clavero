@@ -95,6 +95,19 @@ export function pickPriority(list, prefixes, namesOf) {
   return null;
 }
 
+// The login a new passkey belongs to: `names` is who the page says is signed in. sure = the page named it.
+export function pickAccount(items, names, lastUsed = {}) {
+  const low = v => String(v || '').trim().toLowerCase(), local = v => low(v).split('@')[0], mail = v => low(v).includes('@');
+  const said = names.map(low).filter(Boolean);
+  const same = items.find(i => said.includes(low(userOf(i))))
+    || items.find(i => userOf(i) && said.some(n => mail(n) !== mail(userOf(i)) && local(n) === local(userOf(i))));
+  if (same) return { item: same, sure: true };
+  // Another address is another account: only a name that cannot be compared leaves room for the last one used.
+  const rest = items.filter(i => !(mail(userOf(i)) && said.some(mail)) && lastUsed[i.id]);
+  const item = rest.sort((a, b) => lastUsed[b.id] - lastUsed[a.id])[0];
+  return item ? { item, sure: false } : null;
+}
+
 // Cards and identities whose `field` starts with what the user typed; exact = a card number typed in full.
 export function matchTyped(items, kind, field, query) {
   const card = kind === 'card' && field === 'number';

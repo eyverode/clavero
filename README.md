@@ -72,8 +72,10 @@ Most password managers keep your vault on their servers and need an account to o
 **Filling in**
 - **Autofill:** fills logins on page load, in two-step forms too, from the in-page menu, the right-click menu or `Ctrl+Shift+L`. It picks the account of your first default user.
 - **As you type:** completes the username or email and adds its password. For cards and identities, `Tab` fills the first suggestion.
-- **Your details:** with one identity saved, forms that ask for your name, address, phone and the like fill in by themselves. The document number, and any card, waits for your click.
-- **Quick finder:** `Ctrl+Shift+Y`, a few letters and `Enter`. It opens the site and fills the account.
+- **Your details:** with one identity saved, forms that ask for your name, address, phone and the like fill in by themselves, also when their fields have no proper label. It adapts to each form: surnames together or apart, the date in one field or three, the phone with or without its code, cities that load after the state. Documents, your birth date and any card wait for your click.
+- **The key in the field:** click a field about you and a small key appears in it. One click fills the whole form. If Clavero does not know a field, you choose what goes there and it remembers it for that site.
+- **Quick finder:** `Ctrl+Shift+Y`, a few letters and `Enter`. The accounts of the page you are on come first, and the name completes as you type.
+- **Passkeys at once:** when a site asks for your passkey, Clavero uses it without another window. If you have several, it shows them and goes with the usual one unless you pick another. When you create one, it suggests the account you are signed in with first. You can turn this off in Settings.
 - **Passkeys in incognito:** signs in with your default user's passkey on sites that ask for one as they load, once per site. First turn on "Allow in Incognito" in `chrome://extensions`. With no passkey, it fills that account.
 
 **Two-step codes**
@@ -171,7 +173,7 @@ To update, replace the files in the folder with the ones of the new ZIP and pres
 | **Fill a login** | Open the page. If it does not fill, click the field or press `Ctrl+Shift+L`. |
 | **Find an account** | `Ctrl+Shift+Y`, a few letters and `Enter`. |
 | **Create an account** | Click the password field and choose **Generate and save password**. |
-| **Fill a card or an identity** | Start typing and press `Tab`. |
+| **Fill a card or an identity** | Click the key in the field, or start typing and press `Tab`. |
 | **Copy a card's number, date or CVC** | Open Clavero, choose **Tarjetas** and press the button on the card. |
 | **Bring your passwords** | Export them from your current manager and import the file in Clavero. Then delete that file: it is plain text. |
 | **Save a two-step code** | On the page with the QR code, press **Guardar** in Clavero's notice. If there is no notice, open Clavero, choose **Códigos** (codes) and press **+**. |

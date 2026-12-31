@@ -72,8 +72,10 @@ La plupart des gestionnaires de mots de passe gardent votre coffre sur leurs ser
 **Remplissage**
 - **Remplissage automatique :** remplit les identifiants au chargement de la page, y compris dans les formulaires en deux étapes, depuis le menu dans la page, le menu du clic droit ou `Ctrl+Shift+L`. Il choisit le compte de votre premier utilisateur par défaut.
 - **Pendant la frappe :** complète le nom d’utilisateur ou l’e-mail et ajoute son mot de passe. Pour les cartes et les identités, `Tab` insère la première suggestion.
-- **Vos informations :** avec une seule identité enregistrée, les formulaires qui demandent votre nom, votre adresse, votre téléphone et autres se remplissent tout seuls. Le numéro de pièce d’identité, et toute carte, attendent votre clic.
-- **Recherche rapide :** `Ctrl+Shift+Y`, quelques lettres et `Enter`. Elle ouvre le site et remplit le compte.
+- **Vos informations :** avec une seule identité enregistrée, les formulaires qui demandent votre nom, votre adresse, votre téléphone et autres se remplissent tout seuls, même quand leurs champs sont mal étiquetés. Clavero s’adapte à chacun : noms de famille ensemble ou séparés, date en un champ ou en trois, téléphone avec ou sans indicatif, villes qui se chargent après la région. Les pièces d’identité, votre date de naissance et toute carte attendent votre clic.
+- **La clé dans le champ :** cliquez dans un champ qui vous concerne et une petite clé y apparaît. Un clic remplit tout le formulaire. Si Clavero ne connaît pas un champ, vous choisissez ce qui y va et il s’en souvient pour ce site.
+- **Recherche rapide :** `Ctrl+Shift+Y`, quelques lettres et `Enter`. Les comptes de la page ouverte passent en premier, et le nom se complète pendant que vous tapez.
+- **Passkeys sans attendre :** quand un site demande votre passkey, Clavero l’utilise sans ouvrir d’autre fenêtre. Si vous en avez plusieurs, il les affiche et prend l’habituelle, sauf si vous en choisissez une autre. À la création, il propose d’abord le compte avec lequel vous êtes connecté. Désactivable dans les réglages.
 - **Passkeys en navigation privée :** vous connecte avec la passkey de votre utilisateur par défaut sur les sites qui en demandent une au chargement, une fois par site. Activez d’abord « Autoriser en navigation privée » dans `chrome://extensions`. Sans passkey, il remplit ce compte.
 
 **Codes à deux facteurs**
@@ -171,7 +173,7 @@ Pour mettre à jour, remplacez les fichiers du dossier par ceux du nouveau ZIP e
 | **Remplir un identifiant** | Ouvrez la page. Si rien ne se remplit, cliquez dans le champ ou appuyez sur `Ctrl+Shift+L`. |
 | **Trouver un compte** | `Ctrl+Shift+Y`, quelques lettres et `Enter`. |
 | **Créer un compte** | Cliquez dans le champ du mot de passe et choisissez **Generate and save password**. |
-| **Remplir une carte ou une identité** | Commencez à taper et appuyez sur `Tab`. |
+| **Remplir une carte ou une identité** | Cliquez sur la clé du champ, ou commencez à taper et appuyez sur `Tab`. |
 | **Copier le numéro, la date ou le CVC d’une carte** | Ouvrez Clavero, choisissez **Tarjetas** et appuyez sur le bouton de la carte. |
 | **Apporter vos mots de passe** | Exportez-les depuis votre gestionnaire actuel et importez le fichier dans Clavero. Supprimez ensuite ce fichier : il est en texte clair. |
 | **Enregistrer un code à deux facteurs** | Sur la page du code QR, cliquez sur **Guardar** dans la notification de Clavero. S’il n’y en a pas, ouvrez Clavero, choisissez **Códigos** (codes) et appuyez sur **+**. |

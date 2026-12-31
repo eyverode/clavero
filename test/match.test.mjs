@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchTyped, pickDefault, pickPriority, pickSignup, matchesUri } from '../extension/lib/match.js';
+import { matchTyped, pickAccount, pickDefault, pickPriority, pickSignup, matchesUri } from '../extension/lib/match.js';
 
 test('typing filters cards and identities', () => {
   const cards = [{ id: 'a', card: { number: '4111 1111 1111 1111', cardholderName: 'Ana Ruiz' } }, { id: 'b', card: { number: '5500000000000004' } }];
@@ -45,4 +45,15 @@ test('sign-up takes the first priority user without an account there', () => {
   assert.equal(pickSignup([acc('eyver@x.co')], [acc('eyver@x.co')], ['eyver'], true), null, 'a prefix owns its accounts');
   assert.equal(pickSignup(items, [], [], true).username, 'ana@example.com');
   assert.equal(pickSignup(items, [acc('x')], [], true), null);
+});
+
+test('a new passkey goes to the account that is signed in', () => {
+  const items = ['ana@x.co', 'luis@x.co', 'zoe_90'].map((username, id) => ({ id, login: { username } }));
+  const run = (names, used) => { const r = pickAccount(items, names, used); return r && [r.item.id, r.sure]; };
+  assert.deepEqual(run(['LUIS@x.co', 'Luis'], { 0: 9 }), [1, true]);
+  assert.deepEqual(run(['', 'ana'], {}), [0, true]);
+  // Another address is another account, even with the same name before the @.
+  assert.equal(run(['ana@otro.co'], { 0: 9, 1: 5 }), null);
+  assert.deepEqual(run(['u-83f1'], { 0: 5, 1: 9 }), [1, false]);
+  assert.equal(run(['u-83f1'], {}), null);
 });
