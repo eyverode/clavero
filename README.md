@@ -33,7 +33,7 @@ Most password managers keep your vault on their servers and need an account to o
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | Price | **Free, no paid plan** | Free plan and paid Premium | Paid, with a 14-day trial |
-| Account | **Optional**, Google, only for the cloud copy | Required | Required |
+| Account | **Optional**, Google or your email, only for the cloud copy | Required | Required |
 | Where the vault is kept | **Your computer**, plus an encrypted copy if you turn it on | Its cloud, or a server you host | Its cloud |
 | One-time codes (TOTP) | **Included** | With Premium | Included |
 | Sync between computers | Optional | **Yes** | **Yes** |
@@ -84,8 +84,9 @@ Most password managers keep your vault on their servers and need an account to o
 
 **The cloud copy, if you turn it on**
 - **Encrypted first:** the whole vault is locked on your computer and then uploaded to a hidden folder in **your own Google Drive**, inside your own space. Google cannot read it, and the author of Clavero cannot even see that it exists.
-- **Still in testing at Google:** for now Google only lets accounts on Clavero’s test list turn on the Drive copy. Passwords, codes and backup files work without it.
-- **A way back:** on another computer, sign in with the same Google account and open the copy with your master password or your recovery code.
+- **With your email instead:** one master password opens the account and encrypts the copy. Clavero sends a value worked out from it, never the password. That copy sits on Clavero's own server, which sees your email, the size and the dates, and cannot open it.
+- **Still in testing at Google:** for now Google only lets accounts on Clavero’s test list turn on the Drive copy. An account with your email is open to everyone.
+- **A way back:** on another computer, sign in with the same account and open the copy with your master password or your recovery code.
 - **Several computers:** changes travel between them. If two of them edit the same item, Clavero asks and keeps both versions.
 - **From a phone:** [hushorb.web.app](https://hushorb.web.app) shows your accounts and codes, read-only, and closes after two minutes without activity.
 
@@ -139,7 +140,7 @@ Clavero is not in the Chrome Web Store, so new versions are installed by hand.
 
 1. Download [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip), always the latest version, and unzip it in a folder you will keep. Or clone the repository.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder (`extension/` if you cloned).
-3. Create a master password. Only the recovery code of the cloud copy can stand in for it, so keep it somewhere safe.
+3. Clavero asks how you want to start: with **Google**, with **your email** or **only on this computer**. If your account already has a copy, it brings it back. If not, you create your master password there. Nobody can recover it for you, so keep it somewhere safe.
 4. In Settings, enter your **default user** (`defaultUsers`). It ships empty.
 
 </details>
@@ -149,7 +150,7 @@ Clavero is not in the Chrome Web Store, so new versions are installed by hand.
 
 To keep a copy in a file, open **Ajustes**, **Copias** and press **Guardar en Descargas**. Chrome asks once for permission and there is nothing to install, on Windows, macOS or Linux. The copy is `Clavero/clavero.json`, in your downloads folder, encrypted with your master password and updated with each change. To get it back, import it into Clavero or Bitwarden. If Chrome is set to ask where to save each file, turn that off first.
 
-Chrome does not let an extension write anywhere else. For another folder, or to read a file that changes outside Clavero, on Linux and macOS clone the repository, run `./install.sh` (it needs [Rust](https://rustup.rs/)) and choose the path in **Guardar en otra carpeta**.
+To keep it somewhere else, press **Elegir otra carpeta** and pick any folder, such as an external drive or Documents. Chrome may take that permission back when it closes; Clavero then shows a **Permitir** button. Choose **Allow on every visit** when Chrome offers it and it will not ask again. Brave hides this choice. To read a file that changes outside Clavero, on Linux and macOS clone the repository, run `./install.sh` (it needs [Rust](https://rustup.rs/)) and type the path in **Escribir una ruta exacta**.
 
 | File | Behaviour |
 | --- | --- |
@@ -174,19 +175,19 @@ To update, replace the files in the folder with the ones of the new ZIP and pres
 | **Copy a card's number, date or CVC** | Open Clavero, choose **Tarjetas** and press the button on the card. |
 | **Bring your passwords** | Export them from your current manager and import the file in Clavero. Then delete that file: it is plain text. |
 | **Save a two-step code** | On the page with the QR code, press **Guardar** in Clavero's notice. If there is no notice, open Clavero, choose **Códigos** (codes) and press **+**. |
-| **Turn on the cloud copy** | Press **Continuar con Google**, in Clavero's window or in **Ajustes**, and pick your account. Write the recovery code on paper. |
-| **Get the vault back on another computer** | Install Clavero there and, before creating a vault, choose **Recuperar con Google**. |
+| **Turn on the cloud copy** | Press **Continuar con Google** or **Continuar con mi correo**, in Clavero's window or in **Ajustes**, and pick your account. Write the recovery code on paper. |
+| **Get the vault back on another computer** | Install Clavero there and, on the first screen, sign in with the same account. |
 | **Carry it with no cloud** | Take it in an encrypted `.hush` file. |
 
 ## Security
 
 The vault is encrypted with AES-256-GCM. Its key comes from the master password through Argon2id (64 MiB, 3 passes) in Rust/WebAssembly. Pages only receive the one credential being filled, and only when the browser-reported origin matches.
 
-The [manifest](extension/manifest.json) lists the only four outside addresses Chrome lets Clavero's pages and background process connect to. `www.googleapis.com` keeps the encrypted copy in your Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` and `firestore.googleapis.com` serve the copies made with Hush, the earlier name of Clavero, which stay where they were. Clavero uses none of them while the copy is off.
+The [manifest](extension/manifest.json) lists the only four outside addresses Chrome lets Clavero's pages and background process connect to. `www.googleapis.com` keeps the encrypted copy in your Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` and `firestore.googleapis.com` serve the accounts with an email and the older copies made with Hush, the earlier name of Clavero. Clavero uses none of them while the copy is off.
 
 The only permission it asks Google for is [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): its own hidden folder, and no other file of yours.
 
-The copy goes up encrypted with the same key as the vault. That key is also wrapped with the recovery code, which is shown once and never uploaded. Whoever gets into your Google account could download the encrypted copy and try master passwords on it, so choose a long one. The [privacy page](https://eyver.top/clavero/privacy/) says what is stored, who can see it and how to delete it.
+The copy goes up encrypted with the same key as the vault. That key is also wrapped with the recovery code, which is shown once and never uploaded. Whoever gets into your Google account, or into Clavero's server, could download the encrypted copy and try master passwords on it, so choose a long one. The [privacy page](https://eyver.top/clavero/privacy/) says what is stored, who can see it and how to delete it.
 
 ## Building from source
 

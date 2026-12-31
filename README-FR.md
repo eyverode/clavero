@@ -33,7 +33,7 @@ La plupart des gestionnaires de mots de passe gardent votre coffre sur leurs ser
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | Prix | **Gratuit, sans formule payante** | Formule gratuite et Premium payant | Payant, avec un essai de 14 jours |
-| Compte | **Facultatif**, Google, uniquement pour la copie cloud | Obligatoire | Obligatoire |
+| Compte | **Facultatif**, Google ou votre e-mail, uniquement pour la copie cloud | Obligatoire | Obligatoire |
 | Où le coffre est conservé | **Votre ordinateur**, plus une copie chiffrée si vous l’activez | Son cloud, ou un serveur que vous hébergez | Son cloud |
 | Codes à usage unique (TOTP) | **Inclus** | Avec Premium | Inclus |
 | Synchronisation entre ordinateurs | Facultative | **Oui** | **Oui** |
@@ -84,8 +84,9 @@ La plupart des gestionnaires de mots de passe gardent votre coffre sur leurs ser
 
 **La copie cloud, si vous l’activez**
 - **D’abord chiffrée :** le coffre entier est verrouillé sur votre ordinateur, puis envoyé dans un dossier masqué de **votre propre Google Drive**, dans votre propre espace. Google ne peut pas le lire, et l’auteur de Clavero ne peut même pas voir qu’il existe.
-- **Encore en test chez Google :** pour l’instant, Google n’autorise la copie Drive qu’aux comptes de la liste de test de Clavero. Les mots de passe, les codes et les fichiers de sauvegarde fonctionnent sans elle.
-- **Un moyen de revenir :** sur un autre ordinateur, connectez-vous avec le même compte Google et ouvrez la copie avec votre mot de passe principal ou votre code de récupération.
+- **Ou avec votre e-mail :** un seul mot de passe principal ouvre le compte et chiffre la copie. Clavero envoie une valeur calculée à partir de lui, jamais le mot de passe. Cette copie se trouve sur le serveur de Clavero, qui voit votre e-mail, la taille et les dates, et ne peut pas l’ouvrir.
+- **Encore en test chez Google :** pour l’instant, Google n’autorise la copie Drive qu’aux comptes de la liste de test de Clavero. Le compte avec votre e-mail est ouvert à tous.
+- **Un moyen de revenir :** sur un autre ordinateur, connectez-vous avec le même compte et ouvrez la copie avec votre mot de passe principal ou votre code de récupération.
 - **Plusieurs ordinateurs :** les modifications circulent entre eux. Si deux d’entre eux modifient le même élément, Clavero vous pose la question et garde les deux versions.
 - **Depuis un téléphone :** [hushorb.web.app](https://hushorb.web.app) affiche vos comptes et vos codes, en lecture seule, et se ferme après deux minutes d’inactivité.
 
@@ -139,7 +140,7 @@ Clavero n’est pas sur le Chrome Web Store : les nouvelles versions s’instal
 
 1. Téléchargez [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip), toujours la dernière version, et décompressez-le dans un dossier que vous garderez. Ou clonez le dépôt.
 2. Ouvrez `chrome://extensions`, activez le Mode développeur, choisissez **Charger l’extension non empaquetée** et sélectionnez le dossier (`extension/` si vous avez cloné).
-3. Créez un mot de passe principal. Seul le code de récupération de la copie cloud peut le remplacer : conservez-le en lieu sûr.
+3. Clavero demande comment commencer : avec **Google**, avec **votre e-mail** ou **seulement sur cet ordinateur**. Si votre compte a déjà une copie, il la rapporte. Sinon, vous y créez votre mot de passe principal. Personne ne peut le récupérer pour vous : conservez-le en lieu sûr.
 4. Dans les Settings, saisissez votre **utilisateur par défaut** (`defaultUsers`). Il est vide à l’installation.
 
 </details>
@@ -149,7 +150,7 @@ Clavero n’est pas sur le Chrome Web Store : les nouvelles versions s’instal
 
 Pour garder une copie dans un fichier, ouvrez **Ajustes**, **Copias** et cliquez sur **Guardar en Descargas**. Chrome demande l’autorisation une seule fois et il n’y a rien à installer, sous Windows, macOS ou Linux. La copie est `Clavero/clavero.json`, dans votre dossier de téléchargements, chiffrée avec votre mot de passe principal et mise à jour à chaque modification. Pour la récupérer, importez-la dans Clavero ou Bitwarden. Si Chrome est réglé pour demander où enregistrer chaque fichier, désactivez d’abord cette option.
 
-Chrome n’autorise pas une extension à écrire ailleurs. Pour un autre dossier, ou pour lire un fichier qui change hors de Clavero, sous Linux et macOS, clonez le dépôt, lancez `./install.sh` (il nécessite [Rust](https://rustup.rs/)) et choisissez le chemin dans **Guardar en otra carpeta**.
+Pour la garder ailleurs, cliquez sur **Elegir otra carpeta** et choisissez le dossier voulu, comme un disque externe ou Documents. Chrome peut retirer cette autorisation à sa fermeture ; Clavero affiche alors un bouton **Permitir**. Choisissez **Autoriser à chaque visite** quand Chrome le propose et il ne demandera plus. Brave masque ce choix. Pour lire un fichier qui change hors de Clavero, sous Linux et macOS, clonez le dépôt, lancez `./install.sh` (il nécessite [Rust](https://rustup.rs/)) et saisissez le chemin dans **Escribir una ruta exacta**.
 
 | Fichier | Comportement |
 | --- | --- |
@@ -174,19 +175,19 @@ Pour mettre à jour, remplacez les fichiers du dossier par ceux du nouveau ZIP e
 | **Copier le numéro, la date ou le CVC d’une carte** | Ouvrez Clavero, choisissez **Tarjetas** et appuyez sur le bouton de la carte. |
 | **Apporter vos mots de passe** | Exportez-les depuis votre gestionnaire actuel et importez le fichier dans Clavero. Supprimez ensuite ce fichier : il est en texte clair. |
 | **Enregistrer un code à deux facteurs** | Sur la page du code QR, cliquez sur **Guardar** dans la notification de Clavero. S’il n’y en a pas, ouvrez Clavero, choisissez **Códigos** (codes) et appuyez sur **+**. |
-| **Activer la copie cloud** | Cliquez sur **Continuar con Google**, dans la fenêtre de Clavero ou dans **Ajustes**, et choisissez votre compte. Notez le code de récupération sur papier. |
-| **Retrouver le coffre sur un autre ordinateur** | Installez-y Clavero et, avant de créer un coffre, choisissez **Recuperar con Google**. |
+| **Activer la copie cloud** | Cliquez sur **Continuar con Google** ou **Continuar con mi correo**, dans la fenêtre de Clavero ou dans **Ajustes**, et choisissez votre compte. Notez le code de récupération sur papier. |
+| **Retrouver le coffre sur un autre ordinateur** | Installez-y Clavero et, sur le premier écran, connectez-vous avec le même compte. |
 | **L’emporter sans cloud** | Prenez-le dans un fichier `.hush` chiffré. |
 
 ## Sécurité
 
 Le coffre est chiffré avec AES-256-GCM. Sa clé est dérivée du mot de passe principal par Argon2id (64 Mio, 3 passes) en Rust/WebAssembly. Les pages ne reçoivent que l’identifiant en cours de remplissage, et seulement quand l’origine indiquée par le navigateur correspond.
 
-Le [manifeste](extension/manifest.json) énumère les quatre seules adresses externes auxquelles Chrome laisse les pages et le processus d’arrière-plan de Clavero se connecter. `www.googleapis.com` conserve la copie chiffrée dans votre Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` et `firestore.googleapis.com` servent les copies faites avec Hush, l’ancien nom de Clavero, qui sont restées où elles étaient. Clavero n’en utilise aucune tant que la copie est désactivée.
+Le [manifeste](extension/manifest.json) énumère les quatre seules adresses externes auxquelles Chrome laisse les pages et le processus d’arrière-plan de Clavero se connecter. `www.googleapis.com` conserve la copie chiffrée dans votre Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` et `firestore.googleapis.com` servent les comptes avec e-mail et les anciennes copies faites avec Hush, l’ancien nom de Clavero. Clavero n’en utilise aucune tant que la copie est désactivée.
 
 La seule autorisation qu’il demande à Google est [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) : son propre dossier masqué, et aucun autre de vos fichiers.
 
-La copie est envoyée chiffrée avec la même clé que le coffre. Cette clé est aussi enveloppée avec le code de récupération, affiché une seule fois et jamais envoyé. Quiconque accède à votre compte Google pourrait télécharger la copie chiffrée et y essayer des mots de passe principaux : choisissez-en un long. La [page de confidentialité](https://eyver.top/clavero/privacy/) indique ce qui est stocké, qui peut le voir et comment le supprimer.
+La copie est envoyée chiffrée avec la même clé que le coffre. Cette clé est aussi enveloppée avec le code de récupération, affiché une seule fois et jamais envoyé. Quiconque accède à votre compte Google, ou au serveur de Clavero, pourrait télécharger la copie chiffrée et y essayer des mots de passe principaux : choisissez-en un long. La [page de confidentialité](https://eyver.top/clavero/privacy/) indique ce qui est stocké, qui peut le voir et comment le supprimer.
 
 ## Compiler depuis les sources
 

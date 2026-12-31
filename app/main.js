@@ -1,11 +1,11 @@
 import {initializeApp} from 'firebase/app';
-import {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut} from 'firebase/auth';
+import {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,signInWithEmailAndPassword} from 'firebase/auth';
 import {getFirestore} from 'firebase/firestore';
 import {listen} from '../cloud/src/listen.js';
 import {checkRevision} from '../extension/lib/backup.js';
 import {remote} from '../extension/lib/remote.js';
 import {deriveKey,unb64} from '../extension/lib/crypto.js';
-import {openBackup,unwrap} from '../extension/lib/backup.js';
+import {openBackup,unwrap,accountSecret} from '../extension/lib/backup.js';
 import {totp} from '../extension/lib/totp.js';
 import config from '../cloud/config.json';
 const view=document.querySelector('#view'),error=document.querySelector('#error');
@@ -14,7 +14,7 @@ const show=(...children)=>{error.textContent='';view.replaceChildren(...children
 function button(text,fn,primary=false){
  const b=node('button',text);
  b.className=primary?'btn primary':'btn';
- b.onclick=async()=>{b.disabled=true;error.textContent='';try{await fn();}catch{error.textContent='No se pudo completar. Comprueba tus datos e inténtalo de nuevo.';}finally{b.disabled=false;}};
+ b.onclick=async()=>{b.disabled=true;error.textContent='';try{await fn();}catch(e){error.textContent=e.say||'No se pudo completar. Comprueba tus datos e inténtalo de nuevo.';}finally{b.disabled=false;}};
  return b;
 }
 const door=location.host===config.projectId+'.firebaseapp.com';
@@ -70,8 +70,11 @@ const google=(fn,text='Continuar con Google')=>{
  b.className='btn google';b.append(logo,text);
  return b;
 };
+function ready(){
+ return auth ||= initializeAuth(initializeApp({projectId:config.projectId,authDomain:config.projectId+'.firebaseapp.com',appId:config.appId,apiKey:config.apiKey}),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+}
 function withGoogle(){
- auth ||= initializeAuth(initializeApp({projectId:config.projectId,authDomain:config.projectId+'.firebaseapp.com',appId:config.appId,apiKey:config.apiKey}),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+ ready();
  const provider=new GoogleAuthProvider();
  provider.setCustomParameters({prompt:'select_account'});
  return [auth,provider];
@@ -82,6 +85,25 @@ async function login(){
  if(!result.user.emailVerified)throw Error();
  openSession(result.user);
 }
+// With an email. What travels is worked out from the master password, never the password itself.
+const field=(type,label,auto)=>{const n=node('input');n.className='input';n.type=type;n.placeholder=label;n.setAttribute('aria-label',label);n.autocomplete=auto;return n;};
+const say=text=>Object.assign(Error(),{say:text});
+const enter=(go,...inputs)=>inputs.forEach(n=>n.addEventListener('keydown',e=>{if(e.key==='Enter')go.click();}));
+function mail(){
+ const who=field('email','Correo','username'),pw=field('password','Contraseña maestra','current-password');
+ const go=button('Entrar',async()=>{
+   const password=pw.value;pw.value='';
+   let user;
+   try{({user}=await signInWithEmailAndPassword(ready(),who.value.trim(),await accountSecret(who.value,password)));}
+   catch(e){throw say(e.code==='auth/network-request-failed'?'Sin conexión. Vuelve a intentarlo.':'El correo o la contraseña no coinciden.');}
+   if(closed||!user.emailVerified){await signOut(auth);throw say('Antes confirma tu correo con el enlace que te enviamos.');}
+   openSession(user,password);
+ },true);
+ enter(go,who,pw);
+ show(node('h2','Entra con tu correo'),who,pw,go,button('Volver',home));
+ who.focus();
+}
+const home=()=>show(node('h2','Accede a tu copia'),node('p','Usa un equipo de confianza. La copia se abre aquí con tu contraseña maestra o tu código de recuperación.'),google(login),button('Continuar con mi correo',mail));
 // The window the extension opens. It goes straight to Google and closes on its own when it comes back.
 async function link(){
  const nonce=/^[\da-f-]{36}$/.test(location.hash.slice(1)) ? location.hash.slice(1) : sessionStorage.nonce;
@@ -101,21 +123,24 @@ async function link(){
  sessionStorage.clear();
  show(node('h2','Cuenta vinculada'),node('p','Sigue en Clavero.'));
 }
-function openSession(user){
+// password: the one just typed for an account with an email, which usually opens the copy too.
+function openSession(user,password){
  const db=remote(config.projectId,user);
  const current=session={head:null,key:null};
  const active=()=>session===current && !closed;
  timeoutReset();
+ const byMail=password!==undefined;
  async function changeAccount(){
    if(!active())return;
    release();
+   if(byMail){await signOut(auth);if(!closed)home();return;}
    show(node('h2','Elige otra cuenta'),google(login));
    await signOut(auth);
    if(!closed)await login();
  }
  function empty(){
    show(node('h2','Aún no hay copia'),node('p',user.email),
-     node('p','En la extensión de Clavero, pulsa «Continuar con Google» y elige esta misma cuenta. Cuando la copia esté lista, vuelve aquí.'),
+     node('p','En la extensión de Clavero, entra con esta misma cuenta. Cuando la copia esté lista, vuelve aquí.'),
      button('Buscar de nuevo',refresh,true),button('Usar otra cuenta',changeAccount),button('Cerrar sesión',close));
  }
  function unlock(recovery){
@@ -145,7 +170,12 @@ function openSession(user){
      if(old && head.salt!==old.salt){close();return;}
      if(!current.key){
        current.head=head;
-       if(!old)unlock(false);
+       if(old)return;
+       const first=password;password=null;
+       const key=first&&await deriveKey(first,unb64(head.salt)),data=key&&await openBackup(user.uid,head,await db.parts(head),key).catch(()=>null);
+       if(!active())return;
+       if(!data||document.hidden){unlock(false);return;}
+       current.key=key;read(data.vault);
        return;
      }
      const data=await openBackup(user.uid,head,await db.parts(head),current.key);
@@ -171,4 +201,4 @@ for(const ev of ['keydown','pointerdown']) document.addEventListener(ev,()=>{if(
 if(!door)window.addEventListener('pagehide',close);
 if (!config.projectId) show(node('p','Copia en la nube desactivada en esta versión de prueba.'));
 else if(door) link().catch(()=>show(node('h2','No se pudo entrar'),node('p','Comprueba tu conexión e inténtalo de nuevo.'),google(async()=>{sessionStorage.clear();location.reload();},'Probar otra vez')));
-else show(node('h2','Accede a tu copia'),node('p','Usa un equipo de confianza. La copia se abre aquí con tu contraseña maestra o tu código de recuperación.'),google(login));
+else home();

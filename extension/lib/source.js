@@ -1,4 +1,4 @@
-// The copy in this computer: in Downloads, kept by Chrome itself, or in any path with the native file host.
+// The copy in this computer: in Downloads or in a folder the person picks, kept by Chrome itself, or in any path with the native file host.
 import { b64, unb64 } from './crypto.js';
 
 const HOST = 'top.eyver.hush';
@@ -68,4 +68,48 @@ export async function saveDownload(url, last) {
     if (last) await chrome.downloads.erase({ id: last.id });
     return { id, name: 'Clavero/' + d.filename.split(/[\\/]/).pop(), file: d.filename };
   } finally { await bubble(true); }
+}
+
+// ---------- a folder of the person's choice ----------
+// Chrome gives a handle, not a path, and only IndexedDB can keep it. Its permission ends when the last page of Clavero closes,
+// until the person answers "on every visit", which Chrome offers from the next time it starts. Asked from the popup it lasts the session.
+export const FOLDER = 'folder:';
+const RW = { mode: 'readwrite' };
+const shelf = async (mode, fn) => {
+  const db = await new Promise((ok, no) => {
+    const r = indexedDB.open('clavero', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('handles');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+  try {
+    return await new Promise((ok, no) => {
+      const t = db.transaction('handles', mode), r = fn(t.objectStore('handles'));
+      t.oncomplete = () => ok(r.result);
+      t.onerror = t.onabort = () => no(t.error);
+    });
+  } finally { db.close(); }
+};
+export const getFolder = () => shelf('readonly', s => s.get('folder'));
+export const keepFolder = handle => shelf('readwrite', s => s.put(handle, 'folder'));
+export const folderOpen = async () => await (await getFolder())?.queryPermission(RW) === 'granted';
+const has = (dir, name) => dir.getFileHandle(name).then(() => true, e => { if (e.name === 'NotFoundError') return false; throw e; });
+export const folderThere = async name => !!name && has(await getFolder(), name);
+
+// last: what this returned the time before. Without it a new file is made, so a copy that was already there is never replaced.
+export async function saveFolder(text, last) {
+  const dir = await getFolder();
+  if (!dir) throw new Error('not_found');
+  if (await dir.queryPermission(RW) !== 'granted') throw new Error('folder_permission');
+  try {
+    let name = last?.name;
+    if (!name) for (let i = 0; await has(dir, name = i ? `clavero (${i}).json` : 'clavero.json'); i++);
+    // Written apart and swapped on close, so a cut never leaves half a file.
+    const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
+    try { await out.write(text); } catch (e) { await out.abort().catch(() => {}); throw e; }
+    await out.close();
+    return { name, file: dir.name + '/' + name };
+  } catch (e) {
+    throw new Error({ NotFoundError: 'not_found', NotAllowedError: 'folder_permission' }[e.name] || 'source_error');
+  }
 }

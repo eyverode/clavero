@@ -11,7 +11,7 @@ import { emptyVault, upsertItem, removeItem, restoreItem, mergeImport, mergeVaul
 import { matchLogins, matchTyped, pickDefault, pickPriority, pickEmail, pickSignup, parseUri, clearCache } from '../lib/match.js';
 import { registrableDomain } from '../lib/psl.js';
 import { validRpId, createCredential, getAssertion } from '../lib/passkey.js';
-import { native, stat, readFile, writeFile, DOWNLOAD, saveDownload, downloadThere } from '../lib/source.js';
+import { native, stat, readFile, writeFile, DOWNLOAD, saveDownload, downloadThere, FOLDER, saveFolder, folderThere, folderOpen, keepFolder } from '../lib/source.js';
 
 const { local, session } = chrome.storage;
 const KDF = { memKiB: 65536, iters: 3, lanes: 4 };
@@ -224,24 +224,28 @@ function scheduleSync() {
 }
 const sync = opts => queue(() => syncNow(opts));
 
-const SAFE_ERRORS = /^(native_unavailable|no_downloads|download_asks|not_found|bad_password|need_password|unknown_format|account_restricted|only \.json.*|path must be absolute|no home directory)$/;
+const SAFE_ERRORS = /^(native_unavailable|no_downloads|download_asks|folder_permission|not_found|bad_password|need_password|unknown_format|account_restricted|only \.json.*|path must be absolute|no home directory)$/;
 
-// Call only inside the queue. The copy in Downloads is written when something changed and never read.
+// Call only inside the queue. The copy in Downloads or in the chosen folder is written when something changed and never read.
 async function saveCopy(settings, was, dirty, asked) {
+  const path = settings.sourcePath, inFolder = path === FOLDER, store = inFolder ? 'folder' : 'download';
   if (was.error === 'download_asks' && !asked) return was; // only a click tries again
-  const { download } = await local.get('download');
+  const last = (await local.get(store))[store];
   let state;
   try {
     const [key] = settings.sourceEncrypt ? await fileKeys() : [], seal = key?.salt || null;
     if (settings.sourceEncrypt && !key) fail('need_password');
-    if (was.path === DOWNLOAD && !was.error && !dirty && was.seal === seal && await downloadThere(download?.id)) return was;
-    const { url } = await offscreen({ file: key ? await sealFile(key, vaultFile()) : vaultFile() });
-    const copy = await saveDownload(url, download);
-    await local.set({ download: copy, sourceDirty: false });
+    const open = !inFolder || await folderOpen();
+    // With nothing new to write, a folder that waits for its permission bothers nobody.
+    if (was.path === path && !was.error && !dirty && was.seal === seal && (!open || await (inFolder ? folderThere(last?.name) : downloadThere(last?.id)))) return was;
+    if (!open) fail('folder_permission');
+    const text = key ? await sealFile(key, vaultFile()) : vaultFile();
+    const copy = inFolder ? await saveFolder(text, last) : await saveDownload((await offscreen({ file: text })).url, last);
+    await local.set({ [store]: copy, sourceDirty: false });
     if (key && (await local.get('fileKey')).fileKey.prev) await saveFileKey(key.salt, key.raw);
-    state = { path: DOWNLOAD, file: copy.file, seal, lastSync: Date.now(), error: null, mirror: true, sealed: !!key };
+    state = { path, file: copy.file, seal, lastSync: Date.now(), error: null, mirror: true, sealed: !!key };
   } catch (e) {
-    state = { path: DOWNLOAD, file: download?.file, lastSync: was.lastSync || null, error: SAFE_ERRORS.test(e.message) ? e.message : 'source_error' };
+    state = { path, file: last?.file, lastSync: was.lastSync || null, error: SAFE_ERRORS.test(e.message) ? e.message : 'source_error' };
   }
   await local.set({ sourceState: state });
   return state;
@@ -255,7 +259,7 @@ async function syncNow({ password, force = false, asked = false } = {}) {
   let { sourceState = {}, sourceDirty = true } = await local.get(['sourceState', 'sourceDirty']);
   const result = { added: 0, updated: 0, sourceState };
   if (!path || !m) return result;
-  if (path === DOWNLOAD) return { ...result, sourceState: await saveCopy(settings, sourceState, sourceDirty, asked) };
+  if (path === DOWNLOAD || path === FOLDER) return { ...result, sourceState: await saveCopy(settings, sourceState, sourceDirty, asked) };
   const hush = /\.hush$/i.test(path), json = /\.json$/i.test(path);
   let mtime = null, mirror = hush, sealed = hush;
   try {
@@ -581,8 +585,11 @@ const UI = {
   async lock() { await lock(); return {}; },
   async changePassword({ oldPassword, newPassword: next }) {
     await verifyPassword(oldPassword);
-    if ((await local.get('backup')).backup) strong(next);
     if (typeof next !== 'string' || !next) fail('bad_password');
+    const { backup: linkedCopy, linked } = await local.get(['backup', 'linked']);
+    if (linkedCopy || linked?.mail) strong(next);
+    // The account with an email opens with this password too, and it goes first: with no connection nothing changes.
+    if (linked?.mail) await cloud.changeAccount(linked.email, oldPassword, next);
     return queue(async () => {
       const settings = await getSettings();
       const path = settings.sourcePath;
@@ -837,6 +844,17 @@ const UI = {
     const { added, updated, sourceState } = await sync({ force: true, asked: true });
     return { added, updated, sourceState };
   },
+  // The page already left the handle of the folder in its place. same: the one in use, picked again.
+  async useFolder({ same }) {
+    await unlocked();
+    return queue(async () => {
+      if (!same) await local.remove('folder');
+      await local.remove('sourceState');
+      const settings = { ...await getSettings(), sourcePath: FOLDER };
+      await settingsStore.set(settings);
+      return { settings, sourceState: (await syncNow({ force: true })).sourceState };
+    });
+  },
   // The key of the copy, for a vault that was opened without the master password.
   async sealSource({ password }) {
     await verifyPassword(password);
@@ -858,6 +876,7 @@ const UI = {
       settingsStore.clear();
       usedStore.clear();
       await session.clear();
+      await keepFolder(null);
       return {};
     });
   },

@@ -1,4 +1,6 @@
 import {backupNotice} from '../ui/backupNotice.js';
+import { canPick, useDownloads, useFolder, allowFolder } from '../ui/place.js';
+import { DOWNLOAD, FOLDER } from '../lib/source.js';
 import { send, h, icon, toast, confirmDialog, promptPassword, select, toggle, copy, applyTheme, totpView, avatar, enter, slide, googleButton, shake, unveil, refract, key, mark, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS, bioAvailable, bioCreate, bioSecret } from '../ui/ui.js';
 
 const app = document.getElementById('app');
@@ -11,7 +13,9 @@ const ERRORS = {
   account_restricted: 'Exportación cifrada «restringida a la cuenta»: en Bitwarden exporta como JSON o con protección por contraseña.',
   bad_pin: 'PIN incorrecto.', pin_off: 'PIN desactivado hasta que entres con la contraseña maestra.', short_pin: 'Usa al menos 4 caracteres.',
   no_url: 'Este elemento no tiene una web guardada.', bio_unsupported: 'Este equipo no permite desbloquear con huella desde Chrome.',
-  native_unavailable: 'Esa ruta necesita el lector de archivos de Clavero.', no_downloads: 'Falta el permiso para guardar en Descargas.', download_asks: 'Chrome pregunta dónde guardar cada archivo.', source_error: 'No se pudo leer o escribir el archivo.'
+  native_unavailable: 'Esa ruta necesita el lector de archivos de Clavero.', no_downloads: 'Falta el permiso para guardar en Descargas.', download_asks: 'Chrome pregunta dónde guardar cada archivo.', source_error: 'No se pudo leer o escribir el archivo.',
+  folder_permission: 'Chrome no dio permiso para escribir en esa carpeta.',
+  auth: 'Vuelve a entrar en tu cuenta, en Copias, antes de cambiarla.', offline: 'Sin conexión no se puede cambiar: tu cuenta se abre con la misma contraseña.', quota: 'Demasiados intentos. Espera unos minutos.'
 };
 const TYPE_ICON = { 1: 'key', 2: 'note', 3: 'card', 4: 'person', 5: 'terminal' };
 const MATCH = ['Dominio base', 'Host', 'Empieza con', 'Exacta', 'Expresión regular', 'Nunca'];
@@ -69,43 +73,39 @@ async function boot() {
   try { status = await send('status', { native: true }); } catch (e) { app.replaceChildren(el('p', { class: 'empty' }, msg(e))); return; }
   settings = status.settings || {};
   applyTheme(settings);
-  if (!status.exists || status.locked) gate(); else shell();
+  if (!status.exists) return location.replace('../cloud/index.html');
+  if (status.locked) gate(); else shell();
 }
 
-function gate(usePin = status.exists && status.quick.pin) {
+function gate(usePin = status.quick.pin) {
   view = null;
   Object.assign(vault, { items: [], folders: [], selected: null, dirty: false, password: undefined });
   for (const d of document.querySelectorAll('dialog')) d.remove();
-  const create = !status.exists;
   const name = usePin ? 'PIN' : 'Contraseña maestra';
-  const pw = passwordInput(name, create ? 'new-password' : 'current-password');
+  const pw = passwordInput(name);
   const face = mark(true).guard(pw);
-  const again = create ? passwordInput('Repite la contraseña', 'new-password') : null;
   const err = el('p', { class: 'error', role: 'alert' });
-  const submit = el('button', { class: 'btn primary', type: 'submit' }, create ? 'Crear bóveda' : 'Abrir');
+  const submit = el('button', { class: 'btn primary', type: 'submit' }, 'Abrir');
   const form = el('form', { class: 'gate group', on: { submit: async ev => {
     ev.preventDefault();
     err.textContent = '';
-    if (create && pw.value.length < 8) { err.textContent = 'Usa al menos 8 caracteres.'; return; }
-    if (create && pw.value !== again.value) { err.textContent = 'Las contraseñas no coinciden.'; return; }
     submit.disabled = true;
     face.mood('turn');
-    try { await send(create ? 'setup' : usePin ? 'unlockPin' : 'unlock', usePin ? { pin: pw.value } : { password: pw.value }); pw.value = ''; await boot(); }
+    try { await send(usePin ? 'unlockPin' : 'unlock', usePin ? { pin: pw.value } : { password: pw.value }); pw.value = ''; await boot(); }
     catch (e) {
       if (e.message === 'pin_off') { gate(false); toast(msg(e)); return; }
       err.textContent = msg(e); shake(form); face.mood('stuck', 500); submit.disabled = false; pw.select(); }
   } } },
     face,
-    el('h1', {}, create ? 'Una llave para abrirlas todas' : 'Clavero está bloqueado'),
-    el('p', { class: 'muted' }, create ? 'La contraseña maestra cifra todo en este equipo. No se puede recuperar.' : 'Todas las llaves, en una mano.'),
-    field(name, pw), again && field('Repite la contraseña', again), err, submit,
-    !create && status.quick.bio && btn('Usar huella', withBio, '', 'finger'),
-    usePin && btn('Usar contraseña maestra', () => gate(false)),
-    create && googleButton('Recuperar con Google', () => openCloud('#google')));
+    el('h1', {}, 'Clavero está bloqueado'),
+    el('p', { class: 'muted' }, 'Todas las llaves, en una mano.'),
+    field(name, pw), err, submit,
+    status.quick.bio && btn('Usar huella', withBio, '', 'finger'),
+    usePin && btn('Usar contraseña maestra', () => gate(false)));
   app.replaceChildren(el('main', { class: 'gate-wrap' }, form));
   enter(form);
   pw.focus();
-  if (location.hash === '#huella' && !create && status.quick.bio) { location.hash = ''; run(async () => { await withBio(); window.close(); })(); }
+  if (location.hash === '#huella' && status.quick.bio) { location.hash = ''; run(async () => { await withBio(); window.close(); })(); }
 }
 async function withBio() {
   let secret;
@@ -628,16 +628,16 @@ function renderSettings(page) {
     const copy = (ic, title, text) => el('div', { class: 'copy' }, el('span', { class: 'copy-icon' }, icon(ic)), el('div', {}, el('strong', {}, title), el('small', { class: 'muted' }, text)));
     if (!s.configured) return cloud.replaceChildren(copy('external', 'En la nube', 'Desactivada en esta versión de prueba.'));
     cloud.replaceChildren(...(s.active
-      ? [el('div', { class: 'pad' }, copy(CLOUD[s.status] ? 'check' : 'warning', 'En la nube', `${CLOUD[s.status] || 'En pausa: revisa la copia'} · ${s.email || 'Google'} · ${ago(s.time)}`),
-        el('div', { class: 'actions' }, s.status === 'auth' ? googleButton('Volver a entrar con Google', () => openCloud('#google')) : btn('Actualizar ahora', async () => { await send('cloudSync'); await drawCloud(); }, '', 'refresh'), btn('Administrar', () => openCloud())))]
-      : [el('div', { class: 'pad' }, copy('lock', 'En la nube, con Google', 'Se cifra aquí antes de subir. Si pierdes este equipo, la recuperas desde otro.'),
-        s.email ? el('div', { class: 'actions' }, btn(`Seguir con ${s.email}`, () => openCloud(), 'primary')) : googleButton('Continuar con Google', () => openCloud('#google')))]));
+      ? [el('div', { class: 'pad' }, copy(CLOUD[s.status] ? 'check' : 'warning', 'En la nube', `${CLOUD[s.status] || 'En pausa: revisa la copia'} · ${s.email || 'Sin cuenta'} · ${ago(s.time)}`),
+        el('div', { class: 'actions' }, s.status === 'auth' && !s.mail ? googleButton('Volver a entrar con Google', () => openCloud('#google')) : btn('Actualizar ahora', async () => { await send('cloudSync'); await drawCloud(); }, '', 'refresh'), btn('Administrar', () => openCloud())))]
+      : [el('div', { class: 'pad' }, copy('lock', 'En la nube, con tu cuenta', 'Se cifra aquí antes de subir. Si pierdes este equipo, la recuperas desde otro.'),
+        s.email ? el('div', { class: 'actions' }, btn(`Seguir con ${s.email}`, () => openCloud(), 'primary')) : el('div', { class: 'actions' }, googleButton('Continuar con Google', () => openCloud('#google')), btn('Continuar con mi correo', () => openCloud('#correo'), '', 'mail')))]));
   }
 
   /* the copy in this computer */
   const file = el('div', {});
-  const DOWNLOAD = 'downloads:'; // the same mark as lib/source.js
-  const path = input(settings.sourcePath && settings.sourcePath !== DOWNLOAD ? settings.sourcePath : '~/Documents/bitwarden.json', null, { label: 'Ruta del archivo', placeholder: '~/Documents/bitwarden.json' });
+  const kept = p => p === DOWNLOAD || p === FOLDER; // Chrome writes these two; any other is a path of the file reader
+  const path = input(settings.sourcePath && !kept(settings.sourcePath) ? settings.sourcePath : '~/Documents/bitwarden.json', null, { label: 'Ruta del archivo', placeholder: '~/Documents/bitwarden.json' });
   const testOut = el('p', { class: 'muted', role: 'status' });
   const reload = async () => { status = await send('status', { native: true }); settings = status.settings; drawFile(); };
   const askSeal = async () => {
@@ -646,25 +646,26 @@ function renderSettings(page) {
   };
   const FILE = {
     need_password: ['El archivo está cifrado con otra contraseña', 'Bloquea Clavero y entra con tu contraseña maestra. Si la cambiaste en otro equipo, usa allí la nueva.'],
-    not_found: ['La carpeta no existe', 'Elige otra ruta.'], native_unavailable: ['Esa ruta necesita el lector de archivos', 'Guarda la copia en Descargas y no hará falta nada más.'],
+    not_found: ['La carpeta no existe', 'Elige otra.'],
+    folder_permission: ['La carpeta espera tu permiso', 'Pulsa «Permitir». Si Chrome ofrece «Permitir en cada visita», elígelo y no volverá a preguntar.'], native_unavailable: ['Esa ruta necesita el lector de archivos', 'Guarda la copia en Descargas y no hará falta nada más.'],
     download_asks: ['Chrome está puesto para preguntar dónde guardar cada archivo', 'Apágalo en su configuración, en Descargas, y vuelve a pulsar.'],
     no_downloads: ['Falta el permiso de Chrome', 'Pulsa el botón y acepta «Administrar tus descargas».'],
   };
-  const inDownloads = async () => {
-    // permissions.request must be the first await to keep the user gesture.
-    if (!await chrome.permissions.request({ permissions: ['downloads', 'downloads.ui'] })) throw new Error('no_downloads');
-    if (settings.sourceEncrypt && !status.sealReady && !await askSeal()) return;
-    if (settings.sourcePath === DOWNLOAD) await send('sync'); else await set({ sourcePath: DOWNLOAD }, true);
+  // The place first, with the click still fresh for Chrome; then the key of the copy, only for a vault opened before copies existed.
+  const keepIn = (place, done) => async () => {
+    let chosen;
+    try { chosen = await place(); } catch (e) { if (e.message !== 'need_password' || !await askSeal()) { await reload(); throw e; } }
     await reload();
-    if (!status.sourceState?.error) toast('Copia guardada en Descargas', true);
+    if (chosen !== false && !status.sourceState?.error) toast(done, true);
   };
+  const inDownloads = keepIn(useDownloads, 'Copia guardada en Descargas'), inFolder = keepIn(useFolder, 'Copia guardada en tu carpeta'), allow = keepIn(allowFolder, 'Copia al día');
   function drawFile() {
-    const s = status.sourceState || {}, on = !!settings.sourcePath, simple = settings.sourcePath === DOWNLOAD;
+    const s = status.sourceState || {}, on = !!settings.sourcePath, simple = kept(settings.sourcePath), folder = settings.sourcePath === FOLDER;
     const missing = on && !simple && (status.native === false || s.error === 'native_unavailable');
     const json = simple || /\.json$/i.test(settings.sourcePath);
     const problem = missing ? FILE.native_unavailable : s.error && (simple && s.error === 'need_password'
       ? ['Falta tu contraseña maestra', 'Escríbela una vez para cifrar la copia.'] : FILE[s.error] || ['No se pudo guardar', ERRORS[s.error] || s.error]);
-    const state = !on ? ['folder', 'En este equipo', 'Un archivo cifrado en Descargas que se guarda solo con cada cambio.']
+    const state = !on ? ['folder', 'En este equipo', 'Un archivo cifrado que se guarda solo con cada cambio, en Descargas o en la carpeta que elijas.']
       : problem ? ['warning', 'En este equipo', problem.join('. ')]
         : !s.mirror && s.lastSync ? ['eye', 'En este equipo', 'Solo se lee: Clavero trae lo que cambie en este archivo, pero no lo escribe.']
           : s.sealed ? ['check', 'En este equipo', `Al día y cifrado · ${ago(s.lastSync)}`] : ['warning', 'En este equipo', 'Al día, pero sin cifrar. Cualquiera que abra el archivo ve tus contraseñas.'];
@@ -684,13 +685,15 @@ function renderSettings(page) {
       on && !simple && btn('Dejar de usarlo', async () => { await save(''); toast('El archivo sigue donde estaba'); })), testOut];
     file.replaceChildren(el('div', { class: 'pad' },
       el('div', { class: 'copy' }, el('span', { class: 'copy-icon' }, icon(state[0])), el('div', {}, el('strong', {}, state[1]), el('small', { class: 'muted' }, state[2]), on && el('small', { class: 'path' }, simple ? s.file : settings.sourcePath))),
-      !on || missing ? el('div', { class: 'actions' }, btn('Guardar en Descargas', inDownloads, 'primary', 'download'))
+      !on || missing ? el('div', { class: 'actions' }, btn('Guardar en Descargas', inDownloads, 'primary', 'download'), canPick && btn('Elegir otra carpeta', inFolder, '', 'folder'))
         : el('div', { class: 'actions' },
           simple && s.error === 'download_asks' && btn('Abrir la configuración', () => chrome.tabs.create({ url: 'chrome://settings/downloads' })),
-          simple && s.error ? btn('Guardar en Descargas', inDownloads, 'primary', 'download')
+          s.error === 'folder_permission' ? btn('Permitir', allow, 'primary', 'check') : simple && s.error ? btn('Guardar en Descargas', inDownloads, 'primary', 'download')
             : s.lastSync && json && s.mirror && !s.sealed && settings.sourceEncrypt && btn('Cifrar ahora', async () => { if (await askSeal()) { await reload(); toast('Archivo cifrado', true); } }, 'primary', 'lock'),
-          simple ? s.file && !s.error && btn('Ver el archivo', async () => { const { download } = await chrome.storage.local.get('download'); chrome.downloads.show(download.id); }, '', 'folder')
+          simple ? s.file && !s.error && !folder && btn('Ver el archivo', async () => { const { download } = await chrome.storage.local.get('download'); chrome.downloads.show(download.id); }, '', 'folder')
             : btn('Sincronizar ahora', async () => { const r = await send('sync'); status.sourceState = r.sourceState; drawFile(); toast(`${r.added} añadidos · ${r.updated} actualizados`); }, '', 'refresh'),
+          canPick && btn(folder ? 'Cambiar de carpeta' : 'Elegir otra carpeta', inFolder, '', 'folder'),
+          folder && !s.error && btn('Volver a Descargas', inDownloads, '', 'download'),
           simple && btn('Dejar de guardar', async () => { await save(''); toast('El archivo sigue donde estaba'); }))),
     ...(on ? [json && line('Cifrar con la contraseña maestra', toggle({ checked: settings.sourceEncrypt, label: 'Cifrar con la contraseña maestra', onChange: run(async v => {
       if (!v && !await confirmDialog({ title: 'Dejar el archivo sin cifrar', text: 'Cualquiera que abra el archivo verá todas tus contraseñas.', ok: 'Dejar sin cifrar', danger: true })) return drawFile();
@@ -699,7 +702,7 @@ function renderSettings(page) {
       await reload();
     }) }), simple ? 'Para recuperarla, impórtala en Clavero o en Bitwarden con esa contraseña.' : 'Se abre en Clavero y en Bitwarden con esa contraseña.')] : []),
     // Only who has the file reader can pick a path.
-    ...(status.native || on && !simple ? [fold(on && !simple ? 'Cambiar el archivo' : 'Guardar en otra carpeta', null, edit)] : []));
+    ...(status.native || on && !simple ? [fold(on && !simple ? 'Cambiar el archivo' : 'Escribir una ruta exacta', null, edit)] : []));
   }
 
   /* default users */

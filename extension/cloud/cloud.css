@@ -30,3 +30,25 @@ button:disabled { opacity:.7 }
 @keyframes turn { to { rotate:360deg; } }
 @media (prefers-reduced-motion:reduce) { .waiting i { animation:none; } }
 @media print { body { background:white;color:black } button, .btn, input, .steps, .mark { display:none!important } .recovery b { border-color:#999;background:none } }
+
+/* The first screens: the big key of the brand on its plate, and the header steps aside. */
+main > .plate { display:none;margin-bottom:28px;border-radius:var(--r-lg); }
+.large header { display:none; }
+.large main > .plate { display:block; }
+.large main { margin-top:max(24px,6vh); }
+#view .start { padding:0;overflow:visible;display:grid; }
+.start h1, .large #view > h1 { font-size:30px;line-height:34px;letter-spacing:-.045em; }
+.field .input { font-size:15px; }
+.notice { display:flex;gap:10px;padding:12px;border-radius:var(--r-sm);background:var(--control);font-size:13px; }
+.notice .ic { color:var(--danger); }
+.stack > .meter { margin-top:-6px; }
+.stack > small { margin-top:-10px; }
+.more { display:flex;flex-wrap:wrap;gap:0 24px; }
+.more .btn.quiet + .btn.quiet { margin-top:0; }
+.places { gap:10px; }
+.places .door { min-height:64px; }
+.places .chosen { box-shadow:inset 0 0 0 2px var(--accent-fill); }
+@media (max-width:480px) { main { margin-top:0; } .large main { margin-top:0; } }
+.pass { display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:var(--r-sm);background:var(--control); }
+.pass code { flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;user-select:all; }
+.pass .btn { flex:none;width:auto;background:var(--solid); }

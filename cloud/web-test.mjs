@@ -48,7 +48,7 @@ export async function checkWeb({browser,uid,email,fake,password,activate,edit}) 
     const empty=()=>page.waitForFunction(()=>document.querySelector('h2')?.textContent==='Aún no hay copia');
     await empty();
     assert.ok((await page.$eval('#view',v=>v.textContent)).includes(email));
-    assert.ok((await page.$eval('#view',v=>v.textContent)).includes('Continuar con Google'));
+    assert.ok((await page.$eval('#view',v=>v.textContent)).includes('esta misma cuenta'));
     const was=checks;
     await page.click('.primary');
     await page.waitForFunction(()=>!document.querySelector('.primary')?.disabled);

@@ -4,6 +4,8 @@ import { collect } from "../lib/migration.js";
 import { parseOtp,totp } from "../lib/totp.js";
 import { send, h, icon, toast, promptPassword, select, toggle, copy, confirmDialog, applyTheme, totpView, avatar, enter, fly, slide, googleButton, shake, unveil, refract, key, mark, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS } from '../ui/ui.js';
 import { strength } from '../lib/generate.js';
+import { start as doors } from '../ui/start.js';
+import { allowFolder } from '../ui/place.js';
 import { expiry } from '../lib/card.js';
 
 const app = document.getElementById('app');
@@ -13,6 +15,7 @@ const ERRORS = {
   forbidden: 'Acción no permitida.', reprompt: 'Contraseña maestra incorrecta.', exists: 'La bóveda ya existe.',
   bad_pin: 'PIN incorrecto.', pin_off: 'PIN desactivado hasta que entres con la contraseña maestra.', short_pin: 'Usa al menos 4 caracteres.',
   download_asks: 'Chrome pregunta dónde guardar cada archivo. Revisa la copia en Ajustes.', no_downloads: 'Falta el permiso para guardar en Descargas.',
+  folder_permission: 'La copia espera tu permiso para escribir en la carpeta.', source_error: 'No se pudo guardar la copia. Revísala en Ajustes, Copias.',
   no_url: 'Este elemento no tiene una web guardada.', bio_unsupported: 'Este equipo no permite desbloquear con huella desde Chrome.',
   native_unavailable: 'La copia en este equipo está en pausa. Revísala en Ajustes, Copias.',
 };
@@ -42,44 +45,31 @@ async function start() {
   document.querySelectorAll('dialog').forEach(d => d.remove());
   try { status = await send('status'); } catch (e) { return view(h('div', { class: 'gate' }, h('p', { class: 'error' }, msg(e)))); }
   applyTheme(status.settings);
-  if (!status.exists) gate(true);
-  else if (status.locked) gate(false);
+  if (!status.exists) { view(...doors(cloudPage)); app.querySelector('h1').focus(); }
+  else if (status.locked) gate();
   else main();
 }
 
-/* ---------- create / unlock ---------- */
-function gate(create, usePin = !create && status.quick.pin) {
+/* ---------- unlock ---------- */
+function gate(usePin = status.quick.pin) {
   const name = usePin ? 'PIN' : 'Contraseña maestra';
-  const pw = h('input', { class: 'input', type: 'password', id: 'pw', required: true, autocomplete: create ? 'new-password' : 'current-password' });
+  const pw = h('input', { class: 'input', type: 'password', id: 'pw', required: true, autocomplete: 'current-password' });
   const face = mark(true).guard(pw);
-  const pw2 = create ? h('input', { class: 'input', type: 'password', id: 'pw2', required: true, autocomplete: 'new-password' }) : null;
-  const bars = [0, 1, 2, 3].map(() => h('i'));
-  const label = h('span', { class: 'muted' });
-  const meter = h('div', { class: 'meter' }, bars, label);
   const error = h('p', { class: 'error', role: 'alert' });
-  const submit = h('button', { class: 'btn primary', type: 'submit' }, create ? 'Crear bóveda' : 'Abrir');
-  pw.addEventListener('input', () => {
-    error.textContent = '';
-    if (!create) return;
-    const s = pw.value ? strength(pw.value) : 0;
-    bars.forEach((b, i) => b.classList.toggle('on', i < s));
-    meter.style.setProperty('--level', s < 3 ? 'var(--danger)' : 'var(--ok)');
-    label.textContent = pw.value ? ['Muy débil', 'Débil', 'Regular', 'Buena', 'Excelente'][s] : '';
-  });
+  const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Abrir');
+  pw.addEventListener('input', () => { error.textContent = ''; });
   const form = h('form', { class: 'gate', on: { submit: async e => {
     e.preventDefault();
-    if (create && pw.value.length < 8) return (error.textContent = 'Usa al menos 8 caracteres.');
-    if (create && pw.value !== pw2.value) return (error.textContent = 'Las contraseñas no coinciden.');
     submit.disabled = true;
-    submit.textContent = create ? 'Creando…' : 'Abriendo…';
+    submit.textContent = 'Abriendo…';
     face.mood('turn');
     try {
-      await send(create ? 'setup' : usePin ? 'unlockPin' : 'unlock', usePin ? { pin: pw.value } : { password: pw.value });
+      await send(usePin ? 'unlockPin' : 'unlock', usePin ? { pin: pw.value } : { password: pw.value });
       await start();
     } catch (err) {
-      if (err.message === 'pin_off') { gate(false, false); return toast(msg(err)); }
+      if (err.message === 'pin_off') { gate(false); return toast(msg(err)); }
       submit.disabled = false;
-      submit.textContent = create ? 'Crear bóveda' : 'Abrir';
+      submit.textContent = 'Abrir';
       error.textContent = msg(err);
       shake(form);
       face.mood('stuck', 500);
@@ -87,17 +77,13 @@ function gate(create, usePin = !create && status.quick.pin) {
     }
   } } },
     h('div', { class: 'brand' },
-      h('h1', null, create ? 'Una llave para abrirlas todas' : 'Clavero'),
-      h('p', { class: 'muted' }, create ? 'Tu contraseña maestra cifra la bóveda en este equipo.' : 'Todas las llaves, en una mano.')),
+      h('h1', null, 'Clavero'),
+      h('p', { class: 'muted' }, 'Todas las llaves, en una mano.')),
     h('div', { class: 'field' }, h('label', { for: 'pw' }, name), pw),
-    create ? [meter,
-      h('div', { class: 'field' }, h('label', { for: 'pw2' }, 'Repite la contraseña'), pw2),
-      h('div', { class: 'notice' }, icon('warning'), h('span', null, 'No se puede recuperar. Si la olvidas, pierdes el acceso a tu bóveda.'))] : null,
     error, submit,
-    create ? googleButton('Recuperar con Google', () => cloudPage('#google')) : null,
     // its own window: the system prompt takes the focus and would close this popup
-    !create && status.quick.bio ? h('button', { type: 'button', class: 'btn', on: { click: () => { chrome.windows.create({ url: chrome.runtime.getURL('options/options.html#huella'), type: 'popup', width: 440, height: 560 }); window.close(); } } }, icon('finger'), 'Usar huella') : null,
-    usePin ? h('button', { type: 'button', class: 'btn', on: { click: () => gate(false, false) } }, 'Usar contraseña maestra') : null,
+    status.quick.bio ? h('button', { type: 'button', class: 'btn', on: { click: () => { chrome.windows.create({ url: chrome.runtime.getURL('options/options.html#huella'), type: 'popup', width: 440, height: 560 }); window.close(); } } }, icon('finger'), 'Usar huella') : null,
+    usePin ? h('button', { type: 'button', class: 'btn', on: { click: () => gate(false) } }, 'Usar contraseña maestra') : null,
     h('button', { type: 'button', class: 'btn', on: { click: () => openOptions('settings') } }, icon('gear'), 'Ajustes'));
   view(face, form);
   pw.focus();
@@ -183,8 +169,9 @@ function pageKey(s) {
 
 function keepCopy() {
   const card = h('div', { class: 'group keep-copy' },
-    h('p', null, h('strong', null, 'Guarda una copia en la nube'), 'Cifrada aquí antes de subir. Si pierdes este equipo, la recuperas con Google.'),
+    h('p', null, h('strong', null, 'Guarda una copia en la nube'), 'Cifrada aquí antes de subir. Si pierdes este equipo, la recuperas con tu cuenta.'),
     googleButton('Continuar con Google', () => cloudPage('#google')),
+    h('button', { type: 'button', class: 'btn', on: { click: () => cloudPage('#correo') } }, icon('mail'), 'Continuar con mi correo'),
     iconBtn('close', 'Ahora no', async () => { await chrome.storage.local.set({ cloudHint: false }); card.remove(); toast('Cuando quieras, está en Ajustes'); }));
   return card;
 }
@@ -220,7 +207,10 @@ async function vault() {
     first = query ? items[0] : null;
     observer?.disconnect();
     const parts = [];
-    if (status.sourceState?.error) parts.push(h('div', { class: 'notice' }, icon('warning'), h('span', null, 'Fuente: ' + msg({ message: status.sourceState.error }))));
+    if (status.sourceState?.error === 'folder_permission') parts.push(h('div', { class: 'notice ask-folder' }, icon('folder'),
+      h('span', null, 'La copia de tu carpeta espera permiso. Si Chrome ofrece «Permitir en cada visita», elígelo y no volverá a preguntar.'),
+      h('button', { type: 'button', class: 'btn', on: { click: run(async e => { const box = e.currentTarget.parentNode; await allowFolder(); status.sourceState = null; box.remove(); toast('Copia al día', true); }) } }, 'Permitir')));
+    else if (status.sourceState?.error) parts.push(h('div', { class: 'notice' }, icon('warning'), h('span', null, 'Fuente: ' + msg({ message: status.sourceState.error }))));
     const here = !query && TYPE_OF[filter] === 1 ? forTab.items.filter(s => !favorites || s.favorite) : [];
     if (here.length) parts.push(h('section', { class: 'section' },
       h('h3', null, 'En esta página'), pageKey(here[0]), here.length > 1 ? h('div', { class: 'list' }, here.slice(1).map(s => row(s, true))) : null));

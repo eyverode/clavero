@@ -15,7 +15,7 @@ await cp(resolve('../extension'),ext,{recursive:true});
 const remote=join(ext,'lib/remote.js');
 await writeFile(remote,(await readFile(remote,'utf8')).replaceAll('https://firestore.googleapis.com',root));
 await useAuthEmulator(ext);
-async function device(){
+async function device(who={sub,email}){
   const browser=await puppeteer.launch({executablePath:process.env.CHROME,headless:true,pipe:true,enableExtensions:[ext],userDataDir:join(temp,'p'+open.length),
     args:['--disable-background-networking','--disable-sync','--no-first-run','--no-default-browser-check','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   open.push(browser);
@@ -40,7 +40,7 @@ async function device(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflows at '+w);
     }
   };
-  return {home:worker.url(),browser,page,send,title,click,alert,now,shot,errors,visit,google:()=>answerGoogle(browser,page,{sub,email})};
+  return {home:worker.url(),browser,page,send,title,click,alert,now,shot,errors,visit,google:()=>answerGoogle(browser,page,who)};
 }
 try{
   const a=await device();
@@ -101,12 +101,21 @@ try{
   await a.click('Cambiar el código de recuperación');await a.title('Cambia tu código');
 
   const b=await device();
-  await b.title('Copia en la nube');await b.click('Continuar con Google');await b.google();await b.title('Encontramos tu copia');await b.shot('12-recupera');
+  await b.title('Elige cómo entrar');await b.click('Continuar con Google');await b.google();await b.title('Encontramos tu copia');await b.shot('12-recupera');
   await b.click('Usar código de recuperación');
   const inputs=await b.page.$$('#view input');assert.equal(inputs.length,3);
   await inputs[0].type(groups.join('-'));await inputs[1].type('Otra prueba diferente 2026!');await inputs[2].type('Otra prueba diferente 2026!');
   await b.shot('13-con-codigo');await b.page.keyboard.press('Enter');await b.title('Bóveda recuperada');await b.shot('14-recuperada');
   assert.equal((await b.send('list')).items.length,2);
-  assert.deepEqual([...a.errors,...b.errors],[]);
-  console.log('Start OK: window closed and opened again, six numbered groups, file, wrong group, see again, retry offline, done, lock, return with the code.');
+  // Nothing anywhere: Google, one master password, the code, and the empty vault is already kept.
+  const c=await device({sub:randomUUID(),email:'eva-'+sub.slice(0,8)+'@example.invalid'});
+  await c.title('Elige cómo entrar');await c.click('Continuar con Google');await c.google();await c.title('Crea tu contraseña maestra');await c.shot('15-de-cero');
+  const news=await c.page.$$('#view input');assert.equal(news.length,2);for(const n of news)await n.type(password);await c.page.keyboard.press('Enter');
+  await c.title('Tu código de recuperación');const theirs=await c.page.$$eval('.recovery b',n=>n.map(x=>x.textContent));
+  await c.click('Ya lo guardé');await c.title('Comprueba que lo tienes');
+  await c.page.$eval('.recovery input',(n,code)=>{n.value=code;n.dispatchEvent(new Event('input'));},theirs.join('-'));await c.title('Tu copia está lista');await c.shot('16-lista-vacia');
+  assert.equal((await c.send('cloudInfo')).status,'ok');
+  assert.ok((await c.send('save',{item:{type:1,name:'Primera',login:{username:'eva',password:'Ficticia'}}})).ok);assert.ok((await c.send('cloudSync')).ok);assert.equal((await c.send('cloudInfo')).status,'ok');
+  assert.deepEqual([...a.errors,...b.errors,...c.errors],[]);
+  console.log('Start OK: window closed and opened again, six numbered groups, file, wrong group, see again, retry offline, done, lock, return with the code, from nothing with Google.');
 }finally{await Promise.all(open.map(b=>b.close()));await rm(temp,{recursive:true,force:true});}

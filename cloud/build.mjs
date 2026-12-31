@@ -38,7 +38,7 @@ const csp="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-act
 const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','Content-Security-Policy':csp};
 const firebase={emulators:{auth:{host:'127.0.0.1',port:9197},firestore:{host:'127.0.0.1',port:8184},ui:{enabled:false}},firestore:{database:'(default)',location:'us-central1',rules:'firestore.rules',indexes:'firestore.indexes.json'}};
 if(id){
- if(supportEmail) firebase.auth={providers:{googleSignIn:{oAuthBrandDisplayName:'Clavero',supportEmail}}};
+ firebase.auth={providers:{emailPassword:true,...(supportEmail&&{googleSignIn:{oAuthBrandDisplayName:'Clavero',supportEmail}})}};
  firebase.hosting={public:'public',headers:[{source:'**',headers:Object.entries(headers).map(([key,value])=>({key,value}))}]};
 }
 await writeFile('firebase.json',JSON.stringify(firebase,null,2)+'\n');

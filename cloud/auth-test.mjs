@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 const sub=randomUUID();
 const email=sub+'@example.invalid';
+// For the tests that replace vendor/identity.js: the part of the email, which they do not use.
+export const NO_MAIL=['enterMail','askMail','askReset','changeSecret','checkMail'].map(n=>'export const '+n+'=async()=>{throw Error("disabled");};').join('');
 export async function useAuthEmulator(ext){
   const manifest=join(ext,'manifest.json');
   const m=JSON.parse(await readFile(manifest,'utf8'));

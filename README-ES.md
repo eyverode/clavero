@@ -33,7 +33,7 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | Precio | **Gratis, sin plan de pago** | Plan gratis y Premium de pago | De pago, con 14 días de prueba |
-| Cuenta | **Opcional**, de Google, solo para la copia en la nube | Obligatoria | Obligatoria |
+| Cuenta | **Opcional**, con Google o tu correo, solo para la copia en la nube | Obligatoria | Obligatoria |
 | Dónde se guarda la bóveda | **En tu computador**, y una copia cifrada si la activas | En su nube o en un servidor tuyo | En su nube |
 | Códigos de un solo uso (TOTP) | **Incluidos** | Con Premium | Incluidos |
 | Sincronización entre equipos | Opcional | **Sí** | **Sí** |
@@ -84,8 +84,9 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 
 **La copia en la nube, si la activas**
 - **Primero se cifra:** la bóveda entera se cierra en tu computador y después sube a una carpeta oculta de **tu propio Google Drive**, dentro de tu espacio. Google no puede leerla, y el autor de Clavero ni siquiera puede ver que existe.
-- **Aún en pruebas en Google:** por ahora Google solo deja activar la copia en Drive a las cuentas de la lista de prueba de Clavero. Las contraseñas, los códigos y los archivos de copia funcionan sin ella.
-- **Para volver:** en otro computador, entra con la misma cuenta de Google y abre la copia con tu contraseña maestra o tu código de recuperación.
+- **O con tu correo:** una sola contraseña maestra abre la cuenta y cifra la copia. Clavero envía un valor calculado con ella, nunca la contraseña. Esa copia está en el servidor de Clavero, que ve tu correo, el tamaño y las fechas, y no puede abrirla.
+- **Aún en pruebas en Google:** por ahora Google solo deja activar la copia en Drive a las cuentas de la lista de prueba de Clavero. La cuenta con tu correo está abierta a todos.
+- **Para volver:** en otro computador, entra con la misma cuenta y abre la copia con tu contraseña maestra o tu código de recuperación.
 - **Varios equipos:** los cambios pasan de uno a otro. Si dos editan la misma ficha, Clavero pregunta y conserva las dos versiones.
 - **Desde el teléfono:** [hushorb.web.app](https://hushorb.web.app) muestra tus cuentas y códigos, solo para leer, y se cierra tras dos minutos sin actividad.
 
@@ -139,7 +140,7 @@ Clavero no está en la Chrome Web Store, así que las versiones nuevas se instal
 
 1. Descarga [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip), siempre la última versión, y descomprímelo en una carpeta que vayas a conservar. O clona el repositorio.
 2. Abre `chrome://extensions`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta (`extension/` si clonaste).
-3. Crea una contraseña maestra. Solo el código de recuperación de la copia en la nube puede sustituirla, así que guárdala bien.
+3. Clavero te pregunta cómo empezar: con **Google**, con **tu correo** o **solo en este equipo**. Si tu cuenta ya tiene una copia, la trae. Si no, ahí creas tu contraseña maestra. Nadie puede recuperarla por ti, así que guárdala bien.
 4. En Ajustes, escribe tu **usuario por defecto** (`defaultUsers`). Viene vacío.
 
 </details>
@@ -149,7 +150,7 @@ Clavero no está en la Chrome Web Store, así que las versiones nuevas se instal
 
 Para tener una copia en un archivo, abre **Ajustes**, **Copias** y pulsa **Guardar en Descargas**. Chrome pide permiso una vez y no hay nada que instalar, en Windows, macOS o Linux. La copia es `Clavero/clavero.json`, en tu carpeta de descargas, cifrada con tu contraseña maestra y al día con cada cambio. Para recuperarla, impórtala en Clavero o en Bitwarden. Si Chrome está puesto para preguntar dónde guardar cada archivo, apágalo antes.
 
-Chrome no deja que una extensión escriba en otro sitio. Para otra carpeta, o para leer un archivo que cambia fuera de Clavero, en Linux y macOS clona el repositorio, ejecuta `./install.sh` (necesita [Rust](https://rustup.rs/)) y elige la ruta en **Guardar en otra carpeta**.
+Para guardarla en otro sitio, pulsa **Elegir otra carpeta** y elige la que quieras, como un disco externo o Documentos. Chrome puede retirar ese permiso al cerrarse; entonces Clavero muestra un botón **Permitir**. Elige **Permitir en cada visita** cuando Chrome lo ofrezca y no volverá a preguntar. Brave oculta esta opción. Para leer un archivo que cambia fuera de Clavero, en Linux y macOS clona el repositorio, ejecuta `./install.sh` (necesita [Rust](https://rustup.rs/)) y escribe la ruta en **Escribir una ruta exacta**.
 
 | Archivo | Comportamiento |
 | --- | --- |
@@ -174,19 +175,19 @@ Para actualizar, cambia los archivos de la carpeta por los del ZIP nuevo y pulsa
 | **Copiar el número, la fecha o el CVC** | Abre Clavero, elige **Tarjetas** y pulsa el botón de la tarjeta. |
 | **Traer tus contraseñas** | Expórtalas desde tu gestor actual e importa el archivo en Clavero. Después borra ese archivo: es texto plano. |
 | **Guardar un código de dos pasos** | En la página del QR, pulsa **Guardar** en el aviso de Clavero. Si no sale, abre Clavero, elige **Códigos** y pulsa **+**. |
-| **Activar la copia en la nube** | Pulsa **Continuar con Google**, en la ventana de Clavero o en **Ajustes**, y elige tu cuenta. Escribe en papel el código de recuperación. |
-| **Recuperar la bóveda en otro computador** | Instala Clavero allí y, antes de crear una bóveda, elige **Recuperar con Google**. |
+| **Activar la copia en la nube** | Pulsa **Continuar con Google** o **Continuar con mi correo**, en la ventana de Clavero o en **Ajustes**, y elige tu cuenta. Escribe en papel el código de recuperación. |
+| **Recuperar la bóveda en otro computador** | Instala Clavero allí y, en la primera pantalla, entra con la misma cuenta. |
 | **Llevarla sin nube** | Llévala en un archivo `.hush` cifrado. |
 
 ## Seguridad
 
 La bóveda se cifra con AES-256-GCM. La clave sale de la contraseña maestra con Argon2id (64 MiB, 3 pasadas) en Rust/WebAssembly. Las páginas solo reciben la credencial que se rellena, y solo si coincide el origen que indica el navegador.
 
-El [manifiesto](extension/manifest.json) enumera las cuatro únicas direcciones exteriores a las que Chrome deja conectarse a las páginas y al proceso de fondo de Clavero. `www.googleapis.com` guarda la copia cifrada en tu Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` y `firestore.googleapis.com` atienden las copias hechas con Hush, el nombre anterior de Clavero, que siguen donde estaban. Con la copia apagada, Clavero no usa ninguna.
+El [manifiesto](extension/manifest.json) enumera las cuatro únicas direcciones exteriores a las que Chrome deja conectarse a las páginas y al proceso de fondo de Clavero. `www.googleapis.com` guarda la copia cifrada en tu Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` y `firestore.googleapis.com` atienden las cuentas con correo y las copias antiguas hechas con Hush, el nombre anterior de Clavero. Con la copia apagada, Clavero no usa ninguna.
 
 El único permiso que le pide a Google es [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): su propia carpeta oculta y ningún otro archivo tuyo.
 
-La copia sube cifrada con la misma clave que la bóveda. Esa clave se envuelve además con el código de recuperación, que se muestra una vez y nunca se sube. Quien entre en tu cuenta de Google podría descargar la copia cifrada y probar contraseñas maestras, así que elige una larga. La [página de privacidad](https://eyver.top/clavero/es/privacy/) dice qué se guarda, quién puede verlo y cómo se borra.
+La copia sube cifrada con la misma clave que la bóveda. Esa clave se envuelve además con el código de recuperación, que se muestra una vez y nunca se sube. Quien entre en tu cuenta de Google, o en el servidor de Clavero, podría descargar la copia cifrada y probar contraseñas maestras, así que elige una larga. La [página de privacidad](https://eyver.top/clavero/es/privacy/) dice qué se guarda, quién puede verlo y cómo se borra.
 
 ## Compilar desde el código
 

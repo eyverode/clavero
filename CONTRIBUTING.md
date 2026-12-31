@@ -37,7 +37,7 @@ CHROME=/path/to/chromium npm run test:page
 CHROME=/path/to/chromium npm run test:detect
 ```
 
-`npm run test:sync` needs the Firestore emulator on `127.0.0.1:8184`, with the project `demo-hush`. Never point a test at the real project.
+`npm run test:sync` needs the Firestore emulator on `127.0.0.1:8184`, with the project `demo-hush`. Never point a test at the real project. `npm run test:start` and `npm run test:mail` need the Auth emulator too, on `127.0.0.1:9197`. `npm run test:folder` needs neither.
 
 Then try the change in Chrome with made-up logins, in light and dark.
 

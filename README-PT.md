@@ -33,7 +33,7 @@ A maioria dos gerenciadores de senhas guarda o seu cofre nos servidores deles e 
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | Preço | **Grátis, sem plano pago** | Plano grátis e Premium pago | Pago, com teste de 14 dias |
-| Conta | **Opcional**, Google, só para a cópia na nuvem | Obrigatória | Obrigatória |
+| Conta | **Opcional**, Google ou seu e-mail, só para a cópia na nuvem | Obrigatória | Obrigatória |
 | Onde o cofre fica | **No seu computador**, mais uma cópia criptografada se você ativar | Na nuvem deles ou em um servidor que você hospeda | Na nuvem deles |
 | Códigos de uso único (TOTP) | **Incluídos** | Com o Premium | Incluídos |
 | Sincronização entre computadores | Opcional | **Sim** | **Sim** |
@@ -84,8 +84,9 @@ A maioria dos gerenciadores de senhas guarda o seu cofre nos servidores deles e 
 
 **A cópia na nuvem, se você ativar**
 - **Criptografada antes:** o cofre inteiro é trancado no seu computador e depois enviado para uma pasta oculta no **seu próprio Google Drive**, dentro do seu próprio espaço. O Google não consegue lê-lo, e o autor do Clavero nem sequer consegue ver que ele existe.
-- **Ainda em teste no Google:** por enquanto, o Google só permite ativar a cópia no Drive para contas da lista de teste do Clavero. Senhas, códigos e arquivos de backup funcionam sem ela.
-- **Um caminho de volta:** em outro computador, entre com a mesma conta do Google e abra a cópia com a sua senha mestra ou o seu código de recuperação.
+- **Ou com o seu e-mail:** uma única senha mestra abre a conta e criptografa a cópia. O Clavero envia um valor calculado a partir dela, nunca a senha. Essa cópia fica no servidor do Clavero, que vê o seu e-mail, o tamanho e as datas, e não consegue abri-la.
+- **Ainda em teste no Google:** por enquanto, o Google só permite ativar a cópia no Drive para contas da lista de teste do Clavero. A conta com o seu e-mail está aberta a todos.
+- **Um caminho de volta:** em outro computador, entre com a mesma conta e abra a cópia com a sua senha mestra ou o seu código de recuperação.
 - **Vários computadores:** as alterações viajam entre eles. Se dois deles editarem o mesmo item, o Clavero pergunta e mantém as duas versões.
 - **Pelo celular:** [hushorb.web.app](https://hushorb.web.app) mostra suas contas e códigos, somente leitura, e fecha depois de dois minutos sem atividade.
 
@@ -139,7 +140,7 @@ O Clavero não está na Chrome Web Store, então as novas versões são instalad
 
 1. Baixe o [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip), sempre a versão mais recente, e descompacte-o em uma pasta que você vai manter. Ou clone o repositório.
 2. Abra `chrome://extensions`, ative o modo de desenvolvedor, escolha **Load unpacked** e selecione a pasta (`extension/` se você clonou).
-3. Crie uma senha mestra. Só o código de recuperação da cópia na nuvem pode substituí-la, então guarde-o em um lugar seguro.
+3. O Clavero pergunta como você quer começar: com o **Google**, com o **seu e-mail** ou **só neste computador**. Se a sua conta já tem uma cópia, ele a traz de volta. Se não, você cria ali a sua senha mestra. Ninguém pode recuperá-la por você, então guarde-a em um lugar seguro.
 4. Nas configurações, informe o seu **usuário padrão** (`defaultUsers`). Ele vem vazio.
 
 </details>
@@ -149,7 +150,7 @@ O Clavero não está na Chrome Web Store, então as novas versões são instalad
 
 Para manter uma cópia em um arquivo, abra **Ajustes**, **Copias** e clique em **Guardar en Descargas**. O Chrome pede permissão uma única vez e não há nada para instalar, no Windows, macOS ou Linux. A cópia é `Clavero/clavero.json`, na sua pasta de downloads, criptografada com a sua senha mestra e atualizada a cada alteração. Para recuperá-la, importe-a no Clavero ou no Bitwarden. Se o Chrome estiver configurado para perguntar onde salvar cada arquivo, desative isso antes.
 
-O Chrome não permite que uma extensão grave em nenhum outro lugar. Para usar outra pasta, ou para ler um arquivo que muda fora do Clavero, no Linux e no macOS clone o repositório, execute `./install.sh` (precisa do [Rust](https://rustup.rs/)) e escolha o caminho em **Guardar en otra carpeta**.
+Para guardá-la em outro lugar, clique em **Elegir otra carpeta** e escolha a pasta que quiser, como um disco externo ou Documentos. O Chrome pode retirar essa permissão ao fechar; nesse caso, o Clavero mostra um botão **Permitir**. Escolha **Permitir em todas as visitas** quando o Chrome oferecer e ele não perguntará de novo. O Brave esconde essa opção. Para ler um arquivo que muda fora do Clavero, no Linux e no macOS clone o repositório, execute `./install.sh` (precisa do [Rust](https://rustup.rs/)) e digite o caminho em **Escribir una ruta exacta**.
 
 | Arquivo | Comportamento |
 | --- | --- |
@@ -174,19 +175,19 @@ Para atualizar, substitua os arquivos da pasta pelos do novo ZIP e clique em rec
 | **Copiar o número, a validade ou o CVC de um cartão** | Abra o Clavero, escolha **Tarjetas** e clique no botão do cartão. |
 | **Trazer suas senhas** | Exporte-as do seu gerenciador atual e importe o arquivo no Clavero. Depois apague esse arquivo: é texto puro. |
 | **Salvar um código de duas etapas** | Na página com o QR code, clique em **Guardar** no aviso do Clavero. Se não houver aviso, abra o Clavero, escolha **Códigos** e clique em **+**. |
-| **Ativar a cópia na nuvem** | Clique em **Continuar con Google**, na janela do Clavero ou em **Ajustes**, e escolha a sua conta. Anote o código de recuperação em papel. |
-| **Recuperar o cofre em outro computador** | Instale o Clavero nele e, antes de criar um cofre, escolha **Recuperar con Google**. |
+| **Ativar a cópia na nuvem** | Clique em **Continuar con Google** ou **Continuar con mi correo**, na janela do Clavero ou em **Ajustes**, e escolha a sua conta. Anote o código de recuperação em papel. |
+| **Recuperar o cofre em outro computador** | Instale o Clavero nele e, na primeira tela, entre com a mesma conta. |
 | **Levá-lo sem nuvem** | Leve-o em um arquivo `.hush` criptografado. |
 
 ## Segurança
 
 O cofre é criptografado com AES-256-GCM. A chave dele é derivada da senha mestra por Argon2id (64 MiB, 3 passadas) em Rust/WebAssembly. As páginas recebem apenas a credencial que está sendo preenchida, e só quando a origem informada pelo navegador corresponde.
 
-O [manifesto](extension/manifest.json) lista os únicos quatro endereços externos aos quais o Chrome permite que as páginas e o processo em segundo plano do Clavero se conectem. `www.googleapis.com` mantém a cópia criptografada no seu Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` e `firestore.googleapis.com` atendem as cópias feitas com o Hush, o nome anterior do Clavero, que continuam onde estavam. O Clavero não usa nenhum deles enquanto a cópia está desativada.
+O [manifesto](extension/manifest.json) lista os únicos quatro endereços externos aos quais o Chrome permite que as páginas e o processo em segundo plano do Clavero se conectem. `www.googleapis.com` mantém a cópia criptografada no seu Drive. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` e `firestore.googleapis.com` atendem as contas com e-mail e as cópias antigas feitas com o Hush, o nome anterior do Clavero. O Clavero não usa nenhum deles enquanto a cópia está desativada.
 
 A única permissão que ele pede ao Google é [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): a própria pasta oculta, e nenhum outro arquivo seu.
 
-A cópia sobe criptografada com a mesma chave do cofre. Essa chave também é protegida com o código de recuperação, que é mostrado uma única vez e nunca é enviado. Quem entrar na sua conta do Google pode baixar a cópia criptografada e testar senhas mestras nela, então escolha uma longa. A [página de privacidade](https://eyver.top/clavero/privacy/) diz o que é armazenado, quem pode ver e como apagar.
+A cópia sobe criptografada com a mesma chave do cofre. Essa chave também é protegida com o código de recuperação, que é mostrado uma única vez e nunca é enviado. Quem entrar na sua conta do Google, ou no servidor do Clavero, pode baixar a cópia criptografada e testar senhas mestras nela, então escolha uma longa. A [página de privacidade](https://eyver.top/clavero/privacy/) diz o que é armazenado, quem pode ver e como apagar.
 
 ## Compilar a partir do código-fonte
 

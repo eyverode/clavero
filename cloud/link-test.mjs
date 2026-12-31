@@ -5,12 +5,12 @@ import {mkdtemp,cp,rm,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {gone} from './auth-test.mjs';
+import {gone,NO_MAIL} from './auth-test.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const config=JSON.parse(await readFile('config.json'));
 const temp=await mkdtemp(join(tmpdir(),'hush-link-')),ext=join(temp,'ext');
 await cp('../extension',ext,{recursive:true});
-await writeFile(join(ext,'vendor/identity.js'),"export const projectId="+JSON.stringify(config.projectId)+",driveClient='',signOut=async()=>{},removeUser=async()=>{},signIn=async token=>token==='dummy'?{uid:'test',email:'ana@example.invalid',emailVerified:true}:null,account=async()=>null;");
+await writeFile(join(ext,'vendor/identity.js'),"export const projectId="+JSON.stringify(config.projectId)+",driveClient='',signOut=async()=>{},removeUser=async()=>{},signIn=async token=>token==='dummy'?{uid:'test',email:'ana@example.invalid',emailVerified:true}:null,account=async()=>null;"+NO_MAIL);
 const browser=await puppeteer.launch({executablePath:process.env.CHROME,pipe:true,headless:true,enableExtensions:[ext],userDataDir:join(temp,'profile'),args:['--disable-background-networking','--disable-sync','--no-first-run','--host-resolver-rules=MAP * ~NOTFOUND']});
 try{
  const t=await browser.waitForTarget(t=>t.type()==='service_worker'&&t.url().endsWith('bg/worker.js'),{timeout:7000});

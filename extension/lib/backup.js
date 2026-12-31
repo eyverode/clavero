@@ -1,5 +1,5 @@
 // No Firebase dependencies. Only ciphertext and public format metadata cross this boundary.
-import { b64, unb64, deriveKey, makeEnvelope, encryptJSON, decryptJSON } from './crypto.js';
+import { b64, unb64, b64url, deriveKey, makeEnvelope, encryptJSON, decryptJSON } from './crypto.js';
 import { strength } from './generate.js';
 
 export const partSize = 768 * 1024, maxParts = 8;
@@ -10,6 +10,12 @@ export function strong(password) {
 }
 export function recoveryCode() {
   return Array.from(random(18), n => n.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{6}/g);
+}
+// What an account with an email sends as its password. It costs as much to guess as the vault, has its own salt and opens nothing:
+// whoever runs the server learns neither the master password nor the key.
+export async function accountSecret(email, password) {
+  const salt = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('clavero account:' + email.trim().toLowerCase()));
+  return b64url(await deriveKey(password, new Uint8Array(salt, 0, 16)));
 }
 async function recoveryKey(code, salt) {
   code = code.toUpperCase().replace(/[\s-]/g, '');

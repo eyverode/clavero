@@ -23,10 +23,12 @@ const head=await db.write(null,pack);
 assert.equal((await db.head()).rev,1);
 const parts=await db.parts(head);
 assert.deepEqual((await openBackup(uid,head,parts,key)).vault,obj);
-for(const u of [user(uid,'mallory'),user(uid,uid,false),user(uid,uid,true,'password')]) {
+for(const u of [user(uid,'mallory'),user(uid,uid,false),user(uid,uid,false,'password'),user(uid,uid,true,'anonymous')]) {
  const rogue=remote(project,u,go);
  for(const attempt of [()=>rogue.head(),()=>rogue.parts(head),()=>rogue.erase(head),()=>rogue.write(head,{...pack,meta:{...pack.meta,rev:2}})]) await assert.rejects(attempt,/auth/);
 }
+// The same person with a confirmed email and a password.
+assert.equal((await remote(project,user(uid,uid,true,'password'),go).head()).rev,1);
 assert.equal((await fetch(url,{headers})).status,403);
 assert.equal((await fetch(url+'/'+uid,{method:'PATCH',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({fields:{secret:{stringValue:'fake'}}})})).status,403);
 await assert.rejects(db.write(null,pack));

@@ -32,6 +32,8 @@ export function mark(plate = false) {
       node('circle', { class: 'seal', cx: 50, cy: 50, r: 46 }),
       node('g', { class: 'turn' }, node('path', { class: 'cut', d: 'M37 32.500a17.500 17.500 0 0 1 16.400 11.500H97V57H89.500V67.500H80V57H73.500V63H64V57H53.100A17.500 17.500 0 1 1 37 32.500z' }), node('circle', { class: 'eye', cx: 37, cy: 50, r: 7 }))));
   let timer;
+  // The key of the large one takes the cut of another name. Every cut has the same steps, so CSS moves between them.
+  box.cut = name => { if (plate) box.querySelector('.turn').setAttribute('d', keyPath(name)); return box; };
   // rest, typing, turn, stuck
   box.mood = (m, ms) => { clearTimeout(timer); box.dataset.mood = m; if (ms) timer = setTimeout(() => box.mood('rest'), ms); return box; };
   // The key goes into the lock while the field has something in it.

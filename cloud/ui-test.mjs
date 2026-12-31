@@ -29,7 +29,7 @@ try{
   const says=(p,text)=>p.waitForFunction(t=>document.body.innerText.includes(t),{timeout:6000,polling:40},text).catch(async()=>{throw Error('Missing «'+text+'»: '+await p.evaluate(()=>document.body.innerText));});
   const opens=async act=>{const next=new Promise(r=>browser.once('targetcreated',r));await act();const p=await (await next).page();await p.waitForFunction(()=>location.href!=='about:blank');const url=p.url();await p.close();return url;};
   const pop=await tab('popup/popup.html',380,560);
-  await says(pop,'Recuperar con Google');await shot(pop,'p-crear');
+  await says(pop,'Elige cómo entrar');await shot(pop,'p-crear');
   const send=(type,data={})=>pop.evaluate(m=>chrome.runtime.sendMessage(m),{type,...data});
   assert.ok((await send('setup',{password})).ok);
   for(const [name,user] of [['Lumen','ana@example.com'],['Correo','ana'],['Banco de ejemplo','ana@example.com'],['Nube','ana']])assert.ok((await send('save',{item:{type:1,name,login:{username:user,password:'Ficticia-1'}}})).ok);
@@ -41,7 +41,7 @@ try{
   await pop.click('.keep-copy > .btn.icon');await pop.waitForFunction(()=>!document.querySelector('.keep-copy'));await pop.reload();await says(pop,'Lumen');assert.equal(await pop.$('.keep-copy'),null);
 
   const set=await tab('options/options.html#settings',1280,800);
-  await says(set,'En la nube, con Google');await says(set,'En este equipo');await shot(set,'a-copias',1280,800);
+  await says(set,'En la nube, con tu cuenta');await says(set,'En este equipo');await shot(set,'a-copias',1280,800);
   await sleep(1200);
   // One path, one click: the file appears sealed.
   if(HOST){
@@ -67,7 +67,7 @@ try{
   await click(set,'.places a','Rellenar');await set.click('.fold > summary');await sleep(300);await set.type('.fold[open] input','ana@example.com');await set.keyboard.press('Enter');await says(set,'1. ana@example.com');await shot(set,'a-usuarios',1280,800);
   await click(set,'.places a','Seguridad');await set.click('.fold > summary');await sleep(300);
   const two='Otra clave de ejemplo 2027!',pw=await set.$$('.fold[open] input');for(const [i,v] of [password,two,two].entries())await pw[i].type(v);await set.keyboard.press('Enter');await says(set,'Contraseña maestra cambiada');
-  await click(set,'.places a','Copias');await says(set,'En la nube, con Google');
+  await click(set,'.places a','Copias');await says(set,'En la nube, con tu cuenta');
   assert.match(await opens(()=>set.click('.panel .google')),/cloud\/index\.html/);
   await set.goto(root+'options/options.html#settings/seguridad');await says(set,'Desbloquear con PIN');
   assert.deepEqual(errors,[]);

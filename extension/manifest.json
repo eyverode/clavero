@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clavero",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Todas las llaves, en una mano. Contraseñas y códigos en tu navegador; la nube, solo si la activas.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApDf5GLUZYIlhqvGEyfBbmJKPV2FIJXfWaOuTmenbXBPjBGLQYeXJYfuLsHYnf+nXdTKdW3xjkgIGjF+O8yPPhCHEhFEgtKDz32wlIRcAqOg+gYOb3DxlknSeqDyrN1jrN3xyum14k4pWEfmDalvBH+P0JnpfHhXvzG5OHld9/Fv/2egiLkcHophH+sNXr/a/WksswFohRcfZeLV2F/cd+PXDNJsImoTJ9mmak1BBlmeJtZSr03c5boyOBSTo8apve3or/7Xk/yFdETEzl51zBfnd1UTvIiDCYskoIOHV1QjPyTl26fbgoMxsWkH6EotoBNzIpa4sGLpMv4lXkVU9mwIDAQAB",

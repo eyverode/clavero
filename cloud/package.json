@@ -1,6 +1,6 @@
 {
   "name": "clavero-cloud",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,8 +12,10 @@
     "test:detect": "node detect-test.mjs",
     "test:start": "node start-test.mjs",
     "test:google": "node google-test.mjs",
+    "test:mail": "node mail-test.mjs",
     "test:file": "node file-test.mjs",
     "test:download": "node download-test.mjs",
+    "test:folder": "node folder-test.mjs",
     "test:drive": "node drive-test.mjs",
     "test:ui": "node ui-test.mjs",
     "test:auth": "AUTH_EMULATOR=1 node browser-sync.mjs",

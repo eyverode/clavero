@@ -25,9 +25,9 @@ try {
  const snap=async name=>{if(process.env.SHOTS){await new Promise(r=>setTimeout(r,650));await page.screenshot({path:join(process.env.SHOTS,name+'.png')});}};
  await page.goto(url+'popup/popup.html');
  try{
- await wait('#pw');
+ await wait('.start');
  const password='Un ejemplo largo para pruebas 39!';
- await page.type('#pw',password);await page.type('#pw2',password);await click('Crear bóveda');
+ await send('setup',{password});await page.reload();
  await click('Códigos');await wait('.code-empty');
  await click('Añadir cuenta');await snap('add');
  await page.click('.otp-option:nth-child(3)');

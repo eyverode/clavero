@@ -33,7 +33,7 @@
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | 价格 | **免费，没有付费方案** | 免费方案和付费 Premium | 付费，可试用 14 天 |
-| 账户 | **可选**，Google 账户，仅用于云端副本 | 必需 | 必需 |
+| 账户 | **可选**，Google 账户或你的邮箱，仅用于云端副本 | 必需 | 必需 |
 | 保险库的存放位置 | **你的电脑**，开启后另有一份加密副本 | 其云端，或你自建的服务器 | 其云端 |
 | 一次性验证码（TOTP） | **包含** | 需要 Premium | 包含 |
 | 电脑间同步 | 可选 | **有** | **有** |
@@ -84,8 +84,9 @@
 
 **云端副本（开启后）**
 - **先加密：** 整个保险库在你的电脑上加密后，才上传到**你自己的 Google Drive** 中的一个隐藏文件夹，占用你自己的空间。Google 无法读取，Clavero 的作者甚至看不到它的存在。
-- **在 Google 仍处于测试阶段：** 目前 Google 只允许 Clavero 测试名单中的账号启用 Drive 副本。密码、验证码和备份文件不依赖它也能使用。
-- **找回：** 在另一台电脑上用同一个 Google 账户登录，再用主密码或恢复码打开副本。
+- **也可以用邮箱：** 一个主密码既打开账户，又加密副本。Clavero 只发送由它计算出的值，从不发送密码本身。这份副本存放在 Clavero 自己的服务器上，服务器能看到你的邮箱、大小和日期，但无法打开它。
+- **在 Google 仍处于测试阶段：** 目前 Google 只允许 Clavero 测试名单中的账号启用 Drive 副本。用邮箱注册的账户对所有人开放。
+- **找回：** 在另一台电脑上用同一个账户登录，再用主密码或恢复码打开副本。
 - **多台电脑：** 更改会在电脑之间同步。如果两台电脑修改了同一条目，Clavero 会询问，并保留两个版本。
 - **在手机上：** [hushorb.web.app](https://hushorb.web.app) 以只读方式显示你的账户和验证码，两分钟无操作后自动关闭。
 
@@ -139,7 +140,7 @@ Clavero 没有上架 Chrome 应用商店，新版本需要手动安装。
 
 1. 下载 [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip)（始终为最新版本），解压到一个会长期保留的文件夹，或克隆本仓库。
 2. 打开 `chrome://extensions`，启用开发者模式，点击**加载已解压的扩展程序**，选择该文件夹（克隆时选 `extension/`）。
-3. 创建主密码。只有云端副本的恢复码可以代替它，请妥善保管。
+3. Clavero 会询问如何开始：使用 **Google**、使用**你的邮箱**，或**仅在这台电脑上**。如果账户已有副本，它会取回；如果没有，就在那里创建主密码。没有人能替你找回它，请妥善保管。
 4. 在设置中填写你的**默认用户名**（`defaultUsers`），初始为空。
 
 </details>
@@ -149,7 +150,7 @@ Clavero 没有上架 Chrome 应用商店，新版本需要手动安装。
 
 如需在文件中保留一份副本，请打开“Ajustes”（设置）中的“Copias”（副本），点击“Guardar en Descargas”（保存到下载文件夹）。Chrome 只会请求一次权限，在 Windows、macOS 和 Linux 上都无需安装其他程序。副本为下载文件夹中的 `Clavero/clavero.json`，用主密码加密，每次更改后自动更新。如需恢复，请将其导入 Clavero 或 Bitwarden。如果 Chrome 设置为每次都询问保存位置，请先关闭该选项。
 
-Chrome 不允许扩展写入其他位置。如需使用其他文件夹，或读取在 Clavero 之外更改的文件，请在 Linux 或 macOS 上克隆仓库，运行 `./install.sh`（需要 [Rust](https://rustup.rs/)），然后在“Guardar en otra carpeta”（保存到其他文件夹）中选择路径。
+如需保存到其他位置，请点击“Elegir otra carpeta”（选择其他文件夹），选择任意文件夹，例如外接硬盘或“文档”。Chrome 关闭后可能收回该权限，这时 Clavero 会显示“Permitir”（允许）按钮。当 Chrome 提供每次访问时都允许的选项时，请选择它，之后就不会再询问。Brave 不显示这个选项。如需读取在 Clavero 之外更改的文件，请在 Linux 或 macOS 上克隆仓库，运行 `./install.sh`（需要 [Rust](https://rustup.rs/)），然后在“Escribir una ruta exacta”（输入准确路径）中填写路径。
 
 | 文件 | 行为 |
 | --- | --- |
@@ -174,19 +175,19 @@ Chrome 不允许扩展写入其他位置。如需使用其他文件夹，或读�
 | **复制卡号、有效期或 CVC** | 打开 Clavero，选择“Tarjetas”（银行卡），点击卡片上的按钮。 |
 | **迁移已有密码** | 从现在的密码管理器导出，再将文件导入 Clavero。之后请删除该文件：它是明文。 |
 | **保存两步验证码** | 在显示二维码的网页上，点击 Clavero 提示中的“Guardar”（保存）。如果没有提示，打开 Clavero，选择“Códigos”（验证码），点击 **+**。 |
-| **开启云端副本** | 在 Clavero 窗口或“Ajustes”（设置）中点击“Continuar con Google”（使用 Google 继续），选择你的账户，并把恢复码写在纸上。 |
-| **在另一台电脑上找回保险库** | 在那台电脑上安装 Clavero，创建保险库之前选择“Recuperar con Google”（用 Google 找回）。 |
+| **开启云端副本** | 在 Clavero 窗口或“Ajustes”（设置）中点击“Continuar con Google”（使用 Google 继续）或“Continuar con mi correo”（使用我的邮箱继续），选择你的账户，并把恢复码写在纸上。 |
+| **在另一台电脑上找回保险库** | 在那台电脑上安装 Clavero，在第一个界面用同一个账户登录。 |
 | **不用云端转移** | 使用加密的 `.hush` 文件。 |
 
 ## 安全
 
 保险库使用 AES-256-GCM 加密，密钥由主密码经 Argon2id（64 MiB，3 次）在 Rust/WebAssembly 中派生。网页只会收到正在填写的那一条凭据，而且仅当浏览器报告的来源匹配时才会收到。
 
-[manifest](extension/manifest.json) 列出了 Chrome 允许 Clavero 的页面和后台进程连接的仅有的四个外部地址。`www.googleapis.com` 用于把加密副本保存到你的 Drive。`identitytoolkit.googleapis.com`、`securetoken.googleapis.com` 和 `firestore.googleapis.com` 用于以前用 Hush（Clavero 的旧名）创建的副本，这些副本仍保留在原处。副本关闭时，Clavero 不会使用其中任何一个。
+[manifest](extension/manifest.json) 列出了 Chrome 允许 Clavero 的页面和后台进程连接的仅有的四个外部地址。`www.googleapis.com` 用于把加密副本保存到你的 Drive。`identitytoolkit.googleapis.com`、`securetoken.googleapis.com` 和 `firestore.googleapis.com` 用于邮箱账户，以及以前用 Hush（Clavero 的旧名）创建的副本。副本关闭时，Clavero 不会使用其中任何一个。
 
 它只向 Google 请求一项权限：[`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)，即它自己的隐藏文件夹，不涉及你的其他文件。
 
-副本使用与保险库相同的密钥加密后上传。该密钥还会用恢复码再加密一份，恢复码只显示一次，从不上传。能进入你 Google 账户的人可以下载加密副本并尝试猜测主密码，所以请选择较长的主密码。[隐私页面（英文）](https://eyver.top/clavero/privacy/)说明了保存哪些内容、谁能看到以及如何删除。
+副本使用与保险库相同的密钥加密后上传。该密钥还会用恢复码再加密一份，恢复码只显示一次，从不上传。能进入你 Google 账户或 Clavero 服务器的人可以下载加密副本并尝试猜测主密码，所以请选择较长的主密码。[隐私页面（英文）](https://eyver.top/clavero/privacy/)说明了保存哪些内容、谁能看到以及如何删除。
 
 ## 从源码构建
 

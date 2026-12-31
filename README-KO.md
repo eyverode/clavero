@@ -33,7 +33,7 @@
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | 가격 | **무료, 유료 요금제 없음** | 무료 요금제와 유료 Premium | 유료, 14일 체험 |
-| 계정 | **선택 사항**, 클라우드 사본에만 쓰는 Google 계정 | 필수 | 필수 |
+| 계정 | **선택 사항**, 클라우드 사본에만 쓰는 Google 또는 이메일 계정 | 필수 | 필수 |
 | 보관함 저장 위치 | **내 컴퓨터**, 켜면 암호화된 사본 추가 | 해당 업체의 클라우드 또는 직접 운영하는 서버 | 해당 업체의 클라우드 |
 | 일회용 코드(TOTP) | **포함** | Premium에서 제공 | 포함 |
 | 컴퓨터 간 동기화 | 선택 사항 | **지원** | **지원** |
@@ -84,8 +84,9 @@
 
 **클라우드 사본(켠 경우)**
 - **먼저 암호화:** 보관함 전체를 내 컴퓨터에서 잠근 뒤 **본인의 Google Drive**에 있는 숨김 폴더, 즉 본인의 저장 공간 안에 업로드합니다. Google은 내용을 읽을 수 없고, Clavero 제작자는 그 존재조차 볼 수 없습니다.
-- **Google에서는 아직 테스트 중:** 지금은 Clavero 테스트 목록에 있는 계정만 Google Drive 사본을 켤 수 있습니다. 비밀번호, 코드, 백업 파일은 그것 없이도 작동합니다.
-- **되찾는 방법:** 다른 컴퓨터에서 같은 Google 계정으로 로그인한 뒤 마스터 비밀번호나 복구 코드로 사본을 엽니다.
+- **이메일로도 가능:** 마스터 비밀번호 하나로 계정을 열고 사본을 암호화합니다. Clavero는 비밀번호가 아니라 그것으로 계산한 값만 보냅니다. 이 사본은 Clavero 서버에 있으며, 서버는 이메일, 크기, 날짜만 볼 수 있고 사본을 열 수 없습니다.
+- **Google에서는 아직 테스트 중:** 지금은 Clavero 테스트 목록에 있는 계정만 Google Drive 사본을 켤 수 있습니다. 이메일 계정은 누구나 쓸 수 있습니다.
+- **되찾는 방법:** 다른 컴퓨터에서 같은 계정으로 로그인한 뒤 마스터 비밀번호나 복구 코드로 사본을 엽니다.
 - **여러 컴퓨터:** 변경 사항이 컴퓨터 사이에 전달됩니다. 두 곳에서 같은 항목을 수정하면 Clavero가 물어보고 두 버전을 모두 보관합니다.
 - **휴대전화에서:** [hushorb.web.app](https://hushorb.web.app)에서 계정과 코드를 읽기 전용으로 볼 수 있으며, 2분 동안 활동이 없으면 닫힙니다.
 
@@ -139,7 +140,7 @@ Clavero는 Chrome 웹 스토어에 없으므로 새 버전은 직접 설치합�
 
 1. 항상 최신 버전인 [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip)을 다운로드해 계속 보관할 폴더에 압축을 풉니다. 또는 저장소를 복제합니다.
 2. `chrome://extensions`를 열고 개발자 모드를 켠 다음 **압축해제된 확장 프로그램을 로드합니다**를 선택해 폴더를 고릅니다(복제했다면 `extension/`).
-3. 마스터 비밀번호를 만듭니다. 이를 대신할 수 있는 것은 클라우드 사본의 복구 코드뿐이므로 안전한 곳에 보관하세요.
+3. Clavero가 시작 방법을 묻습니다. **Google**, **이메일**, **이 컴퓨터에서만** 중에서 고르세요. 계정에 이미 사본이 있으면 되찾아 옵니다. 없으면 그 자리에서 마스터 비밀번호를 만듭니다. 아무도 대신 복구할 수 없으므로 안전한 곳에 보관하세요.
 4. Settings에서 **기본 사용자**(`defaultUsers`)를 입력합니다. 처음에는 비어 있습니다.
 
 </details>
@@ -149,7 +150,7 @@ Clavero는 Chrome 웹 스토어에 없으므로 새 버전은 직접 설치합�
 
 파일로 사본을 남기려면 **Ajustes**, **Copias**를 열고 **Guardar en Descargas**를 누르세요. Chrome이 권한을 한 번 요청하며, Windows, macOS, Linux 어디에서도 설치할 것은 없습니다. 사본은 다운로드 폴더의 `Clavero/clavero.json`이며, 마스터 비밀번호로 암호화되고 변경할 때마다 갱신됩니다. 되돌리려면 Clavero나 Bitwarden으로 가져오세요. Chrome이 파일마다 저장 위치를 묻도록 설정되어 있다면 먼저 끄세요.
 
-Chrome은 확장 프로그램이 그 밖의 위치에 쓰는 것을 허용하지 않습니다. 다른 폴더를 쓰거나 Clavero 밖에서 바뀌는 파일을 읽으려면, Linux와 macOS에서 저장소를 복제하고 `./install.sh`를 실행한 뒤([Rust](https://rustup.rs/) 필요) **Guardar en otra carpeta**에서 경로를 선택하세요.
+다른 곳에 두려면 **Elegir otra carpeta**를 누르고 외장 드라이브나 문서 폴더 등 원하는 폴더를 고르세요. Chrome이 종료될 때 이 권한을 거둘 수 있으며, 그러면 Clavero에 **Permitir** 버튼이 나타납니다. Chrome이 방문할 때마다 허용하는 선택지를 보여 주면 그것을 고르세요. 그러면 다시 묻지 않습니다. Brave에서는 이 선택지가 보이지 않습니다. Clavero 밖에서 바뀌는 파일을 읽으려면, Linux와 macOS에서 저장소를 복제하고 `./install.sh`를 실행한 뒤([Rust](https://rustup.rs/) 필요) **Escribir una ruta exacta**에 경로를 입력하세요.
 
 | 파일 | 동작 |
 | --- | --- |
@@ -174,19 +175,19 @@ Chrome은 확장 프로그램이 그 밖의 위치에 쓰는 것을 허용하지
 | **카드 번호, 유효기간, CVC 복사** | Clavero를 열고 **Tarjetas**를 선택한 뒤 카드의 버튼을 누릅니다. |
 | **기존 비밀번호 가져오기** | 쓰던 관리자에서 내보낸 뒤 Clavero에서 그 파일을 가져옵니다. 그런 다음 파일을 삭제하세요. 암호화되지 않은 텍스트입니다. |
 | **2단계 인증 코드 저장** | QR 코드가 있는 페이지에서 Clavero 알림의 **Guardar**를 누릅니다. 알림이 없으면 Clavero를 열고 **Códigos**(코드)를 선택한 뒤 <b>+</b>를 누릅니다. |
-| **클라우드 사본 켜기** | Clavero 창이나 **Ajustes**에서 **Continuar con Google**을 누르고 계정을 선택합니다. 복구 코드는 종이에 적어 두세요. |
-| **다른 컴퓨터에서 보관함 되찾기** | 그 컴퓨터에 Clavero를 설치하고, 보관함을 만들기 전에 **Recuperar con Google**을 선택합니다. |
+| **클라우드 사본 켜기** | Clavero 창이나 **Ajustes**에서 **Continuar con Google** 또는 **Continuar con mi correo**를 누르고 계정을 선택합니다. 복구 코드는 종이에 적어 두세요. |
+| **다른 컴퓨터에서 보관함 되찾기** | 그 컴퓨터에 Clavero를 설치하고, 첫 화면에서 같은 계정으로 로그인합니다. |
 | **클라우드 없이 가지고 다니기** | 암호화된 `.hush` 파일로 옮깁니다. |
 
 ## 보안
 
 보관함은 AES-256-GCM으로 암호화합니다. 키는 Rust/WebAssembly로 구현한 Argon2id(64 MiB, 3회 반복)를 거쳐 마스터 비밀번호에서 만듭니다. 페이지에는 입력 중인 자격 증명 하나만 전달되며, 브라우저가 알려 주는 출처가 일치할 때만 전달됩니다.
 
-[매니페스트](extension/manifest.json)에는 Chrome이 Clavero의 페이지와 백그라운드 프로세스에 연결을 허용하는 외부 주소 네 곳만 적혀 있습니다. `www.googleapis.com`은 암호화된 사본을 내 Drive에 보관합니다. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firestore.googleapis.com`은 Clavero의 이전 이름인 Hush로 만든 사본을 위한 것으로, 그 사본은 원래 자리에 남아 있습니다. 사본이 꺼져 있으면 Clavero는 이 중 어느 것도 사용하지 않습니다.
+[매니페스트](extension/manifest.json)에는 Chrome이 Clavero의 페이지와 백그라운드 프로세스에 연결을 허용하는 외부 주소 네 곳만 적혀 있습니다. `www.googleapis.com`은 암호화된 사본을 내 Drive에 보관합니다. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firestore.googleapis.com`은 이메일 계정과, Clavero의 이전 이름인 Hush로 만든 예전 사본을 위한 것입니다. 사본이 꺼져 있으면 Clavero는 이 중 어느 것도 사용하지 않습니다.
 
 Google에 요청하는 권한은 [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) 하나뿐입니다. Clavero 전용 숨김 폴더에만 접근하며, 다른 파일에는 접근하지 않습니다.
 
-사본은 보관함과 같은 키로 암호화된 채 업로드됩니다. 그 키는 복구 코드로도 한 번 더 감싸며, 복구 코드는 한 번만 표시되고 업로드되지 않습니다. 누군가 Google 계정에 침입하면 암호화된 사본을 내려받아 마스터 비밀번호를 대입해 볼 수 있으므로 긴 비밀번호를 고르세요. 무엇이 저장되고, 누가 볼 수 있으며, 어떻게 삭제하는지는 [개인정보 보호 페이지](https://eyver.top/clavero/privacy/)에 설명되어 있습니다.
+사본은 보관함과 같은 키로 암호화된 채 업로드됩니다. 그 키는 복구 코드로도 한 번 더 감싸며, 복구 코드는 한 번만 표시되고 업로드되지 않습니다. 누군가 Google 계정이나 Clavero 서버에 침입하면 암호화된 사본을 내려받아 마스터 비밀번호를 대입해 볼 수 있으므로 긴 비밀번호를 고르세요. 무엇이 저장되고, 누가 볼 수 있으며, 어떻게 삭제하는지는 [개인정보 보호 페이지](https://eyver.top/clavero/privacy/)에 설명되어 있습니다.
 
 ## 소스에서 빌드하기
 

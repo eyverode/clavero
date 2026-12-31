@@ -1,4 +1,4 @@
-import {useAuthEmulator,useEmulatedGoogle} from './auth-test.mjs';
+import {useAuthEmulator,useEmulatedGoogle,NO_MAIL} from './auth-test.mjs';
 import {build} from 'esbuild';
 import {checkWeb} from './web-test.mjs';
 // Test-only build in a temporary directory. The Google provider is simulated, Firestore is the real emulator.
@@ -50,7 +50,7 @@ async function test(){
  await edit('lib/remote.js','https://firestore.googleapis.com',root);
  if(process.env.AUTH_EMULATOR)await useAuthEmulator(ext);
  else {
- await writeFile(join(ext,'vendor/identity.js'),"export const projectId='demo-hush',driveClient='',signIn=()=>{},signOut=()=>{},removeUser=()=>{},account=async()=>({..."+JSON.stringify({uid,email,emailVerified:true})+",getIdToken:async()=>"+JSON.stringify(token())+"});");
+ await writeFile(join(ext,'vendor/identity.js'),"export const projectId='demo-hush',driveClient='',signIn=()=>{},signOut=()=>{},removeUser=()=>{},account=async()=>({..."+JSON.stringify({uid,email,emailVerified:true})+",getIdToken:async()=>"+JSON.stringify(token())+"});"+NO_MAIL);
  const workerSource=(await readFile('src/watch.js','utf8')).replace("import {account} from './identity.js';",`import {initializeApp} from 'firebase/app';
    import {connectFirestoreEmulator} from 'firebase/firestore';
    const app=initializeApp({projectId:'demo-hush'});
@@ -61,7 +61,7 @@ async function test(){
  const a=await device();
  await a.ok('setup',{password});
  await a.link();
- assert.equal((await a.send('cloudBegin',{password})).error,'empty');
+ assert.equal((await a.ok('cloudBegin',{password})).groups.length,6); // an empty vault may begin its copy too
  const item={type:1,name:'Prueba',login:{username:email,password:'Ficticia',totp:'JBSWY3DPEHPK3PXP'}};
  const {id}=await a.ok('save',{item});
  const challenge=await a.ok('cloudBegin',{password});

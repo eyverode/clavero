@@ -1,12 +1,14 @@
 import { b64, unb64, deriveKey, decryptJSON, encryptJSON, makeEnvelope } from '../lib/crypto.js';
-import { strong, wrap, unwrap, recoveryCode, packageBackup, openBackup, checkRevision, reconcile } from '../lib/backup.js';
+import { strong, accountSecret, wrap, unwrap, recoveryCode, packageBackup, openBackup, checkRevision, reconcile } from '../lib/backup.js';
 import { remote } from '../lib/remote.js';
 import { drive } from '../lib/drive.js';
 import { grant, token, forget } from './google.js';
-import { projectId, driveClient, signIn, signOut, account, removeUser } from '../vendor/identity.js';
+import { projectId, driveClient, signIn, signOut, account, removeUser, enterMail, askMail, askReset, changeSecret, checkMail } from '../vendor/identity.js';
 const fail = code => { throw Error(code); };
-const errors = new Set(['locked','bad_password','offline','auth','weak','conflict','gone','rollback','format','integrity','quota','too_large','empty','exists','rekey','challenge','disabled','stale','missing','recent','closed','full']);
-const safe = e => errors.has(e.message) ? e.message : e.code?.startsWith('auth/') ? 'auth' : 'offline';
+const errors = new Set(['locked','bad_password','offline','auth','weak','conflict','gone','rollback','format','integrity','quota','too_large','empty','exists','rekey','challenge','disabled','stale','missing','recent','closed','full','verify','taken','email','other','again']);
+const AUTH = {'email-already-in-use':'taken','invalid-email':'email','invalid-credential':'bad_password','wrong-password':'bad_password','user-not-found':'bad_password',
+  'too-many-requests':'quota','network-request-failed':'offline','requires-recent-login':'again'};
+const safe = e => errors.has(e.message) ? e.message : e.code?.startsWith('auth/') ? AUTH[e.code.slice(5)] || 'auth' : 'offline';
 const { local, session } = chrome.storage;
 const state = async () => (await local.get('backup')).backup;
 const profile = u => ({uid:u.uid,email:u.email});
@@ -27,7 +29,8 @@ async function connection() {
   if (linked.drive) return {u:linked, db:drive(renew=>token(linked.email,renew))};
   if (!projectId) fail('disabled');
   const u = await account();
-  if (!u || !u.emailVerified || u.uid !== linked.uid) fail('auth');
+  if (!u || u.uid !== linked.uid) fail('auth');
+  if (!u.emailVerified) fail(linked.mail ? 'verify' : 'auth');
   return {u, db:remote(projectId,u)};
 }
 function snapshot(u,head,env,conflicts=0) {
@@ -127,7 +130,11 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
       await apply(env,complete(merged.vault,next,m.key),snapshot(u,head,other.env,s.conflicts+merged.conflicts));
       schedule();
     } else if (dirty) {
-      if (!m.vault.items.length && !Object.keys(m.vault.tombstones||{}).length) fail('empty');
+      if (!m.vault.items.length && !Object.keys(m.vault.tombstones||{}).length) {
+        // A vault that began empty may stay so; one that had accounts never loses them without a trace.
+        const {backupBase:base}=await local.get('backupBase');
+        if (!base || (await decryptJSON(m.key,base)).items.length) fail('empty');
+      }
       await push(u,db,head,env,m.key,head,s.conflicts);
     } else if (s.status!=='ok' || Math.abs(head.drift-s.head.drift)>5) {
       await local.set({backup:{...s,head,status:'ok'}});
@@ -172,6 +179,37 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
     await local.set({linked:{...profile(u),at:Date.now()}});
     if (previous && !previous.paused) schedule();
   }
+  // An account with an email. The vault of this computer, if there is one, has to share its password.
+  async function enter({email,password,create}) {
+    if (!projectId) fail('disabled');
+    email=String(email||'').trim(); password=String(password||'');
+    if (create) strong(password);
+    const previous=await state(), env=await getEnvelope();
+    if (previous && create) fail('other');
+    if (env) await unlocked();
+    const mine=!env || await verifyPassword(password).then(()=>true,e=>{if(e.message!=='bad_password')throw e;return false;});
+    if (!mine && !previous) fail('bad_password');
+    const u=await enterMail(email,await accountSecret(email,password),create);
+    if (previous && u.uid!==previous.uid) { await signOut(); fail('other'); }
+    // stale: the master password changed with the account closed, so the account still has the one before.
+    await local.set({linked:{...profile(u),mail:true,pending:!u.emailVerified,stale:!mine,at:Date.now()}});
+    if (create) await askMail().catch(()=>{}); // the page has a button to send it again
+    if (previous && !previous.paused && u.emailVerified) schedule();
+    return {verified:u.emailVerified};
+  }
+  // After the email of a forgotten password. Firebase's page only takes a password as it is typed, so the person pastes there a random one
+  // made by Clavero, and here it gives way to the one worked out from the master password: at once with a vault, or when the copy opens.
+  async function enterTemp({email,pass,password}) {
+    email=String(email||'').trim();
+    const previous=await state(), env=await getEnvelope();
+    if (env) { await unlocked(); await verifyPassword(password); }
+    const u=await enterMail(email,String(pass||''),false);
+    if (previous && u.uid!==previous.uid) { await signOut(); fail('other'); }
+    if (env) await changeSecret(await accountSecret(email,password));
+    await local.set({linked:{...profile(u),mail:true,pending:!u.emailVerified,stale:!env,at:Date.now()}});
+    if (previous && !previous.paused && u.emailVerified) schedule();
+  }
+  const mailLinked=async()=>{const {linked}=await local.get('linked');return linked?.mail ? linked : null;};
   // Not in the serial line while the window is open: it can take minutes.
   async function linkDrive() {
     const previous=await state();
@@ -215,13 +253,18 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
     await chrome.tabs.update(tab.id,{url:door+'/#'+nonce});
     if (old) chrome.tabs.remove(old.tab).catch(()=>{});
   });
+  // Deleting an account asks for a fresh sign-in. With an email there is no window to open: the password was just typed.
+  async function recent(password) {
+    const mail=await mailLinked();
+    if (mail && password) await enterMail(mail.email,await accountSecret(mail.email,password));
+  }
   const handlers = {
     async cloudInfo() {
       const {linked,backup}=await local.get(['linked','backup']);
       const exists=await local.getBytesInUse('vault')>0;
       if (exists) await unlocked();
       const inDrive=backup ? backup.projectId==='drive' : linked ? !!linked.drive : !!driveClient;
-      const info={configured:!!(projectId||driveClient),drive:inDrive,old:!!(projectId&&driveClient),web:inDrive?null:origin,exists, email:linked?.email,active:!!backup&&!backup.paused,
+      const info={configured:!!(projectId||driveClient),drive:inDrive,old:!!(projectId&&driveClient)&&!linked?.mail,mail:!!linked?.mail,verify:!!linked?.pending,web:inDrive?null:origin,exists, email:linked?.email,active:!!backup&&!backup.paused,
         status:backup?.status, time:backup?.head.time, drift:backup?.head.drift, conflicts:backup?.conflicts};
       if (info.active && info.status==='ok' && (await getEnvelope()).iv!==backup.head.iv) info.status='saving';
       return info;
@@ -231,6 +274,19 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
       const s=await state();
       return driveClient && !old && (!s || s.projectId==='drive') ? linkDrive() : openDoor();
     },
+    cloudMail:msg=>serial(()=>enter(msg)),
+    cloudMailSend:()=>serial(askMail),
+    cloudMailTemp:msg=>serial(()=>enterTemp(msg)),
+    cloudMailReset:({email})=>serial(()=>askReset(String(email||'').trim())),
+    // The person opened the link of the email, here or on the phone.
+    cloudMailCheck:()=>serial(async()=>{
+      const linked=await mailLinked() || fail('auth');
+      if (!linked.pending) return {verified:true};
+      const u=await checkMail();
+      if (u.uid!==linked.uid) fail('auth');
+      if (u.emailVerified) await local.set({linked:{...linked,pending:false}});
+      return {verified:u.emailVerified};
+    }),
     cloudInspect:()=>serial(async()=>{
       if (await getEnvelope()) await unlocked();
       const {db}=await connection(), head=await db.head(), s=await state();
@@ -247,12 +303,17 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
     cloudBegin:({password})=>serial(async()=>{
       await verifyPassword(password);
       strong(password);
-      if (!(await unlocked()).vault.items.length) fail('empty');
       const {u,db}=await connection(), s=await state(), head=await db.head();
+      if (s && !(await unlocked()).vault.items.length) fail('empty');
       if (!s && head) fail('exists');
       if (s) {
         checkRevision(s.head,head);
         if (head.time!==s.head.time || u.uid!==s.uid) fail('conflict');
+      }
+      const mail=await mailLinked();
+      if (mail?.stale) {
+        await changeSecret(await accountSecret(mail.email,password));
+        await local.set({linked:{...mail,stale:false}});
       }
       const groups=recoveryCode(), pick=crypto.getRandomValues(new Uint8Array(2));
       const index=[pick[0]%3,3+pick[1]%3];
@@ -280,6 +341,11 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
       if (code) strong(newPassword);
       const key=code ? await unwrap(head,code) : await deriveKey(password,unb64(head.salt));
       const {env,vault}=await openBackup(u.uid,head,await db.parts(head),key);
+      const mail=await mailLinked();
+      if (mail && (code || mail.stale)) { // one password for both, or none
+        await changeSecret(await accountSecret(mail.email,code ? newPassword : password));
+        await local.set({linked:{...mail,stale:false}});
+      }
       if (!code) await apply(null,complete(vault,env,key),snapshot(u,head,env));
       else {
         const salt=crypto.getRandomValues(new Uint8Array(16)), fresh=await deriveKey(newPassword,salt);
@@ -299,7 +365,7 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
       if(await getEnvelope()) await verifyPassword(password);
       const {db}=await connection();
       if(await state() || await db.head()) fail('exists');
-      try {await removeUser();} catch {await disconnect(); fail('recent');}
+      try {await recent(password);await removeUser();} catch {await disconnect(); fail('recent');}
       await disconnect();
     }),
     cloudErase:({password,removeAccount})=>serial(async()=>{
@@ -311,7 +377,7 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
       if (head) await db.erase(head);
       await local.remove(['backup','backupBase']);
       if (removeAccount && !u.drive) {
-        try {await removeUser();} catch { await disconnect(); fail('recent'); }
+        try {await recent(password);await removeUser();} catch { await disconnect(); fail('recent'); }
       }
       await disconnect();
     })
@@ -333,5 +399,9 @@ export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, cur
     }
     else if(await watching()) await follow();
   }
-  return {handlers,schedule,tick,watching,notify,stop,disconnect:()=>serial(disconnect)};
+  const changeAccount=(email,old,next)=>serial(async()=>{
+    try { await enterMail(email,await accountSecret(email,old)); } catch(e) { fail(safe(e)==='bad_password' ? 'auth' : safe(e)); }
+    await changeSecret(await accountSecret(email,next));
+  });
+  return {handlers,schedule,tick,watching,notify,stop,changeAccount,disconnect:()=>serial(disconnect)};
 }

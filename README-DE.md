@@ -33,7 +33,7 @@ Die meisten Passwortmanager bewahren deinen Tresor auf ihren Servern auf und bra
 | | Clavero | Bitwarden | 1Password |
 | --- | --- | --- | --- |
 | Preis | **Kostenlos, kein Bezahltarif** | Kostenloser Tarif und kostenpflichtiges Premium | Kostenpflichtig, mit 14 Tagen Testphase |
-| Konto | **Optional**, Google, nur für die Cloud-Kopie | Erforderlich | Erforderlich |
+| Konto | **Optional**, Google oder deine E-Mail, nur für die Cloud-Kopie | Erforderlich | Erforderlich |
 | Wo der Tresor liegt | **Dein Computer**, dazu eine verschlüsselte Kopie, wenn du sie einschaltest | Deren Cloud oder ein selbst gehosteter Server | Deren Cloud |
 | Einmalcodes (TOTP) | **Enthalten** | Mit Premium | Enthalten |
 | Synchronisierung zwischen Computern | Optional | **Ja** | **Ja** |
@@ -84,8 +84,9 @@ Die meisten Passwortmanager bewahren deinen Tresor auf ihren Servern auf und bra
 
 **Die Cloud-Kopie, wenn du sie einschaltest**
 - **Erst verschlüsselt:** Der gesamte Tresor wird auf deinem Computer verschlossen und dann in einen verborgenen Ordner in **deinem eigenen Google Drive** hochgeladen, innerhalb deines eigenen Speicherplatzes. Google kann ihn nicht lesen, und der Autor von Clavero kann nicht einmal sehen, dass er existiert.
-- **Bei Google noch im Test:** Vorerst lässt Google die Drive-Kopie nur für Konten auf der Testliste von Clavero zu. Passwörter, Codes und Sicherungsdateien funktionieren ohne sie.
-- **Ein Weg zurück:** Melde dich auf einem anderen Computer mit demselben Google-Konto an und öffne die Kopie mit deinem Master-Passwort oder deinem Wiederherstellungscode.
+- **Oder mit deiner E-Mail:** Ein einziges Master-Passwort öffnet das Konto und verschlüsselt die Kopie. Clavero sendet einen daraus berechneten Wert, nie das Passwort. Diese Kopie liegt auf dem Server von Clavero, der deine E-Mail, die Größe und die Daten der Änderungen sieht und sie nicht öffnen kann.
+- **Bei Google noch im Test:** Vorerst lässt Google die Drive-Kopie nur für Konten auf der Testliste von Clavero zu. Ein Konto mit deiner E-Mail steht allen offen.
+- **Ein Weg zurück:** Melde dich auf einem anderen Computer mit demselben Konto an und öffne die Kopie mit deinem Master-Passwort oder deinem Wiederherstellungscode.
 - **Mehrere Computer:** Änderungen wandern zwischen ihnen. Bearbeiten zwei denselben Eintrag, fragt Clavero nach und behält beide Versionen.
 - **Vom Handy aus:** [hushorb.web.app](https://hushorb.web.app) zeigt deine Konten und Codes nur zum Lesen und schließt sich nach zwei Minuten ohne Aktivität.
 
@@ -139,7 +140,7 @@ Clavero ist nicht im Chrome Web Store, neue Versionen werden also von Hand insta
 
 1. Lade [**clavero.zip**](https://github.com/eyverode/clavero/releases/latest/download/clavero.zip) herunter, immer die neueste Version, und entpacke es in einen Ordner, den du behältst. Oder klone das Repository.
 2. Öffne `chrome://extensions`, schalte den Entwicklermodus ein, wähle **Entpackte Erweiterung laden** und nimm den Ordner (`extension/`, wenn du geklont hast).
-3. Lege ein Master-Passwort fest. Nur der Wiederherstellungscode der Cloud-Kopie kann es ersetzen, also bewahre ihn sicher auf.
+3. Clavero fragt, wie du anfangen willst: mit **Google**, mit **deiner E-Mail** oder **nur auf diesem Computer**. Hat dein Konto schon eine Kopie, holt Clavero sie zurück. Sonst legst du dort dein Master-Passwort fest. Niemand kann es für dich wiederherstellen, also bewahre es sicher auf.
 4. Trage in den Einstellungen deinen **Standardbenutzer** (`defaultUsers`) ein. Er ist ab Werk leer.
 
 </details>
@@ -149,7 +150,7 @@ Clavero ist nicht im Chrome Web Store, neue Versionen werden also von Hand insta
 
 Für eine Kopie als Datei öffne **Ajustes**, **Copias** und klick auf **Guardar en Descargas**. Chrome fragt einmal um Erlaubnis, und es ist nichts zu installieren, weder unter Windows noch unter macOS oder Linux. Die Kopie ist `Clavero/clavero.json` in deinem Download-Ordner, mit deinem Master-Passwort verschlüsselt und bei jeder Änderung aktualisiert. Um sie zurückzuholen, importiere sie in Clavero oder Bitwarden. Wenn Chrome bei jeder Datei nach dem Speicherort fragt, schalte das vorher ab.
 
-Anderswohin lässt Chrome eine Erweiterung nicht schreiben. Für einen anderen Ordner, oder um eine Datei zu lesen, die sich außerhalb von Clavero ändert, klone unter Linux und macOS das Repository, führe `./install.sh` aus (dafür braucht es [Rust](https://rustup.rs/)) und wähle den Pfad unter **Guardar en otra carpeta**.
+Für einen anderen Ort klick auf **Elegir otra carpeta** und wähle einen beliebigen Ordner, etwa ein externes Laufwerk oder Dokumente. Chrome kann diese Erlaubnis beim Schließen zurücknehmen; dann zeigt Clavero die Schaltfläche **Permitir**. Wähle **Bei jedem Besuch zulassen**, sobald Chrome es anbietet, dann wird nicht mehr gefragt. Brave blendet diese Auswahl aus. Um eine Datei zu lesen, die sich außerhalb von Clavero ändert, klone unter Linux und macOS das Repository, führe `./install.sh` aus (dafür braucht es [Rust](https://rustup.rs/)) und gib den Pfad unter **Escribir una ruta exacta** ein.
 
 | Datei | Verhalten |
 | --- | --- |
@@ -174,19 +175,19 @@ Zum Aktualisieren ersetze die Dateien im Ordner durch die des neuen ZIP und klic
 | **Nummer, Datum oder CVC einer Karte zu kopieren** | Öffne Clavero, wähle **Tarjetas** und drück den Knopf an der Karte. |
 | **deine Passwörter mitzubringen** | Exportiere sie aus deinem bisherigen Manager und importiere die Datei in Clavero. Lösch die Datei danach: Sie ist Klartext. |
 | **einen Zwei-Faktor-Code zu speichern** | Drück auf der Seite mit dem QR-Code **Guardar** im Hinweis von Clavero. Kommt kein Hinweis, öffne Clavero, wähle **Códigos** (Codes) und drück **+**. |
-| **die Cloud-Kopie einzuschalten** | Drück **Continuar con Google**, im Fenster von Clavero oder unter **Ajustes**, und wähle dein Konto. Schreib den Wiederherstellungscode auf Papier. |
-| **den Tresor auf einem anderen Computer zurückzuholen** | Installiere dort Clavero und wähle, bevor du einen Tresor anlegst, **Recuperar con Google**. |
+| **die Cloud-Kopie einzuschalten** | Drück **Continuar con Google** oder **Continuar con mi correo**, im Fenster von Clavero oder unter **Ajustes**, und wähle dein Konto. Schreib den Wiederherstellungscode auf Papier. |
+| **den Tresor auf einem anderen Computer zurückzuholen** | Installiere dort Clavero und melde dich auf dem ersten Bildschirm mit demselben Konto an. |
 | **ihn ohne Cloud mitzunehmen** | Nimm ihn in einer verschlüsselten `.hush`-Datei mit. |
 
 ## Sicherheit
 
 Der Tresor ist mit AES-256-GCM verschlüsselt. Sein Schlüssel wird mit Argon2id (64 MiB, 3 Durchläufe) in Rust/WebAssembly aus dem Master-Passwort abgeleitet. Seiten erhalten nur die eine Anmeldung, die gerade ausgefüllt wird, und nur, wenn der vom Browser gemeldete Ursprung übereinstimmt.
 
-Das [Manifest](extension/manifest.json) führt die einzigen vier externen Adressen auf, mit denen Chrome die Seiten und den Hintergrundprozess von Clavero verbinden lässt. `www.googleapis.com` bewahrt die verschlüsselte Kopie in deinem Drive auf. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` und `firestore.googleapis.com` bedienen die Kopien, die mit Hush, dem früheren Namen von Clavero, erstellt wurden und dort bleiben, wo sie waren. Clavero nutzt keine davon, solange die Kopie ausgeschaltet ist.
+Das [Manifest](extension/manifest.json) führt die einzigen vier externen Adressen auf, mit denen Chrome die Seiten und den Hintergrundprozess von Clavero verbinden lässt. `www.googleapis.com` bewahrt die verschlüsselte Kopie in deinem Drive auf. `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` und `firestore.googleapis.com` bedienen die Konten mit E-Mail und die älteren Kopien aus Hush, wie Clavero früher hieß. Clavero nutzt keine davon, solange die Kopie ausgeschaltet ist.
 
 Die einzige Berechtigung, die es von Google verlangt, ist [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): sein eigener verborgener Ordner und keine andere Datei von dir.
 
-Die Kopie wird mit demselben Schlüssel wie der Tresor verschlüsselt hochgeladen. Dieser Schlüssel wird zusätzlich mit dem Wiederherstellungscode verpackt, der einmal angezeigt und nie hochgeladen wird. Wer in dein Google-Konto gelangt, könnte die verschlüsselte Kopie herunterladen und Master-Passwörter daran ausprobieren, wähle also ein langes. Die [Datenschutzseite](https://eyver.top/clavero/privacy/) sagt, was gespeichert wird, wer es sehen kann und wie man es löscht.
+Die Kopie wird mit demselben Schlüssel wie der Tresor verschlüsselt hochgeladen. Dieser Schlüssel wird zusätzlich mit dem Wiederherstellungscode verpackt, der einmal angezeigt und nie hochgeladen wird. Wer in dein Google-Konto oder auf den Server von Clavero gelangt, könnte die verschlüsselte Kopie herunterladen und Master-Passwörter daran ausprobieren, wähle also ein langes. Die [Datenschutzseite](https://eyver.top/clavero/privacy/) sagt, was gespeichert wird, wer es sehen kann und wie man es löscht.
 
 ## Aus dem Quellcode bauen
 
