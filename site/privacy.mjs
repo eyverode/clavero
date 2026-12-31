@@ -1,4 +1,5 @@
 // The privacy page, in both languages. Every fact here has to match the extension: see marca/COORDINACION.md.
+import { bar } from './bar.mjs';
 export const P = {
   en: {
     path: 'privacy/', title: 'Clavero', desc: 'What Clavero keeps, where it goes and how to delete it.', h1: 'What Clavero knows about you', date: 'In force since version 1.0.0.',
@@ -37,10 +38,11 @@ export const privacy = lang => { const t = P[lang], es = lang === 'es', r = es ?
 <link rel="icon" href="${r}icon.png"><link rel="stylesheet" href="${r}style.css">
 </head>
 <body class="plain">
-<nav class="bar lens" aria-label="Clavero"><a class="logo" href="../"><img src="${r}icon.png" alt="" width="30" height="30">Clavero</a><a class="tongue" href="${es ? '../../privacy/' : '../es/privacy/'}" hreflang="${es ? 'en' : 'es'}" lang="${es ? 'en' : 'es'}">${es ? 'English' : 'Español'}</a></nav>
+${bar({ lang, home: '../', here: false, other: es ? 'en' : 'es', otherHref: es ? '../../privacy/' : '../es/privacy/', privacy: './' })}
 <main id="main"><header><h1>${t.h1}</h1><p>${t.lead}</p><small>${t.date}</small></header>
 ${t.parts.map(([h, ps, list]) => `<section><h2>${h}</h2><div>${(ps || []).map(p => `<p>${p}</p>`).join('')}${list ? `<dl>${list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : ''}</div></section>`).join('\n')}
 <p class="out">${t.links.map(([n, h]) => `<a href="${h}">${n}</a>`).join('')}<a href="../">${t.back}</a></p></main>
+<script type="module" src="${r}bar.js"></script>
 </body>
 </html>
 `; };
