@@ -90,7 +90,7 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 - **Aún en pruebas en Google:** por ahora Google solo deja activar la copia en Drive a las cuentas de la lista de prueba de Clavero. La cuenta con tu correo está abierta a todos.
 - **Para volver:** en otro computador, entra con la misma cuenta y abre la copia con tu contraseña maestra o tu código de recuperación.
 - **Varios equipos:** los cambios pasan de uno a otro. Si dos editan la misma ficha, Clavero pregunta y conserva las dos versiones.
-- **Desde el teléfono:** [hushorb.web.app](https://hushorb.web.app) muestra tus cuentas y códigos, solo para leer, y se cierra tras dos minutos sin actividad.
+- **Desde el teléfono:** [claverokey.web.app](https://claverokey.web.app) muestra tus cuentas y códigos, solo para leer, y se cierra tras dos minutos sin actividad.
 
 **Registrarse**
 - **En un clic:** en cualquier campo de contraseña, la lista termina con **Generar y guardar contraseña**. Rellena contraseña y confirmación, completa el usuario si está vacío, guarda y ofrece **Deshacer**.

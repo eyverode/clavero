@@ -33,7 +33,7 @@ Please don't disclose the vulnerability publicly until a fix has been released.
 - A way around the PIN, its limit of 5 tries or the lock.
 - Any connection from Clavero to an outside address while the cloud copy is off, or, with it on, to one that is not in the `connect-src` of the [manifest](extension/manifest.json).
 - Clavero asking Google for more than [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), or its access token leaving Clavero for anywhere but `www.googleapis.com`.
-- The read-only website for copies made with Hush ([hushorb.web.app](https://hushorb.web.app)) sending decrypted data anywhere, or keeping it after the session closes.
+- The read-only website for copies made with Hush ([claverokey.web.app](https://claverokey.web.app)) sending decrypted data anywhere, or keeping it after the session closes.
 - The program that reads local files (`hush-host`) touching a file that is not `.json`, `.csv` or `.hush`, or answering another extension.
 - Code that runs in Clavero because of what a page, an imported file or a vault carries.
 

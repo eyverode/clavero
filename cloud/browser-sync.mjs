@@ -125,6 +125,20 @@ async function test(){
  await a.changed((await b.version())-1);
  assert.equal((await a.ok('list')).items.length,3);
  console.log('Live B → A, merged offline edits.');
+ // A copy linked to the project used until 1.2.0: the update points it at the new one and it goes on without losing anything.
+ const place=await b.page.evaluate(async()=>{const {backup:s}=await chrome.storage.local.get('backup');
+   await chrome.storage.local.set({backup:{...s,projectId:'hushorb',head:{...s.head,time:'2026-01-01T00:00:00.000000Z'}}});return s.projectId;});
+ await (await b.browser.targets().find(t=>t.type()==='service_worker' && t.url().endsWith('bg/worker.js')).worker()).close();
+ await b.until(s=>s.status==='auth');
+ await b.link();await b.ok('cloudSync');
+ await b.until(s=>s.status==='ok');
+ const after=await b.page.evaluate(async()=>(await chrome.storage.local.get('backup')).backup);
+ assert.equal(after.projectId,place);assert.ok(!after.head.moved && after.head.time>'2026-01-02');
+ await b.ok('save',{item:{name:'Tras la mudanza',type:2,notes:'nueva'}});
+ await b.until(s=>s.status==='ok');
+ await a.changed((await b.version())-1);
+ assert.equal((await a.ok('list')).items.length,4);
+ console.log('Moved from the old project: same copy accepted, signed in again, new save received.');
  await b.ok('cloudPause');
  await b.ok('save',{item:{...item,id,name:'Cambio B'}});
  await a.ok('save',{item:{...item,id,name:'Cambio A'}});
@@ -136,7 +150,7 @@ async function test(){
  assert.equal((await b.ok('list',{filter:'archive'})).items.length,1);
  const c=await device();await c.link();
  const newPassword='Otra prueba diferente 2026!';
- assert.equal((await c.ok('cloudRestore',{code:groups.join('-'),newPassword})).count,4);
+ assert.equal((await c.ok('cloudRestore',{code:groups.join('-'),newPassword})).count,5);
  await c.ok('lock');await c.ok('unlock',{password:newPassword});
  await a.until(s=>s.status==='rekey');
  await c.ok('cloudErase',{password:newPassword});

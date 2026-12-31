@@ -90,7 +90,7 @@ A maioria dos gerenciadores de senhas guarda o seu cofre nos servidores deles e 
 - **Ainda em teste no Google:** por enquanto, o Google só permite ativar a cópia no Drive para contas da lista de teste do Clavero. A conta com o seu e-mail está aberta a todos.
 - **Um caminho de volta:** em outro computador, entre com a mesma conta e abra a cópia com a sua senha mestra ou o seu código de recuperação.
 - **Vários computadores:** as alterações viajam entre eles. Se dois deles editarem o mesmo item, o Clavero pergunta e mantém as duas versões.
-- **Pelo celular:** [hushorb.web.app](https://hushorb.web.app) mostra suas contas e códigos, somente leitura, e fecha depois de dois minutos sem atividade.
+- **Pelo celular:** [claverokey.web.app](https://claverokey.web.app) mostra suas contas e códigos, somente leitura, e fecha depois de dois minutos sem atividade.
 
 **Cadastro**
 - **Um clique:** em qualquer campo de senha, a lista termina com **Generate and save password**. Ele preenche a senha e a confirmação, adiciona o nome de usuário se estiver vazio, salva e oferece **Undo**.

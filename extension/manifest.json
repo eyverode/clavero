@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clavero",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Todas las llaves, en una mano. Contraseñas y códigos en tu navegador; la nube, solo si la activas.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApDf5GLUZYIlhqvGEyfBbmJKPV2FIJXfWaOuTmenbXBPjBGLQYeXJYfuLsHYnf+nXdTKdW3xjkgIGjF+O8yPPhCHEhFEgtKDz32wlIRcAqOg+gYOb3DxlknSeqDyrN1jrN3xyum14k4pWEfmDalvBH+P0JnpfHhXvzG5OHld9/Fv/2egiLkcHophH+sNXr/a/WksswFohRcfZeLV2F/cd+PXDNJsImoTJ9mmak1BBlmeJtZSr03c5boyOBSTo8apve3or/7Xk/yFdETEzl51zBfnd1UTvIiDCYskoIOHV1QjPyTl26fbgoMxsWkH6EotoBNzIpa4sGLpMv4lXkVU9mwIDAQAB",
@@ -17,16 +17,16 @@
   },
   "options_ui": { "page": "options/options.html", "open_in_tab": true },
   "content_scripts": [
-    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://hushorb.web.app/*", "https://hushorb.firebaseapp.com/*"], "run_at": "document_end", "all_frames": true, "js": ["content/detect.js", "content/identity.js", "content/menu.js", "content/autofill.js"] },
-    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://hushorb.web.app/*", "https://hushorb.firebaseapp.com/*"], "run_at": "document_start", "all_frames": false, "js": ["content/passkey-bridge.js"] },
-    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://hushorb.web.app/*", "https://hushorb.firebaseapp.com/*"], "run_at": "document_start", "all_frames": false, "world": "MAIN", "js": ["content/passkey-page.js"] }
+    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://claverokey.web.app/*", "https://claverokey.firebaseapp.com/*"], "run_at": "document_end", "all_frames": true, "js": ["content/detect.js", "content/identity.js", "content/menu.js", "content/autofill.js"] },
+    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://claverokey.web.app/*", "https://claverokey.firebaseapp.com/*"], "run_at": "document_start", "all_frames": false, "js": ["content/passkey-bridge.js"] },
+    { "matches": ["http://*/*", "https://*/*"], "exclude_matches": ["https://claverokey.web.app/*", "https://claverokey.firebaseapp.com/*"], "run_at": "document_start", "all_frames": false, "world": "MAIN", "js": ["content/passkey-page.js"] }
   ],
   "commands": {
     "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+Y" }, "description": "Abrir Clavero" },
     "fill": { "suggested_key": { "default": "Ctrl+Shift+L" }, "description": "Rellenar el inicio de sesión" },
     "generate": { "suggested_key": { "default": "Ctrl+Shift+9" }, "description": "Generar contraseña" }
   },
-  "externally_connectable": { "matches": ["https://hushorb.firebaseapp.com/*"] },
+  "externally_connectable": { "matches": ["https://claverokey.firebaseapp.com/*"] },
   "content_security_policy": {
     "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
   }

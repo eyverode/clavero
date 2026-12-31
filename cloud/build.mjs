@@ -8,7 +8,7 @@ const {projectId:id,appId,apiKey,driveClient}=config;
 // Only needed to deploy: Google shows this address on its sign-in screen. The file is not in the repository.
 const {supportEmail}=JSON.parse(await readFile('config.local.json','utf8').catch(()=>'{}'));
 if (driveClient && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(driveClient)) throw Error('Check driveClient in cloud/config.json');
-if (id && (!/^hush[a-z]{2,3}$/.test(id) || !appId || !apiKey)) throw Error('Check cloud/config.json');
+if (id && (!/^clavero[a-z]{0,3}$/.test(id) || !appId || !apiKey)) throw Error('Check cloud/config.json');
 const web=id+'.web.app', fb=id+'.firebaseapp.com';
 const drive='https://www.googleapis.com';
 const services='https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com';

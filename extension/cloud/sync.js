@@ -41,6 +41,11 @@ function complete(data, env, key) {
 }
 export function installCloud({ unlocked, verifyPassword, getEnvelope, queue, currentMemory, setMemory, syncSource, offscreen }) {
   let generation=0;
+  // Until 1.2.0 the copies lived in another project. They moved with the same uid, revision and iv, but with a new time and a new sign-in.
+  serial(async()=>{
+    const s=await state();
+    if (s?.projectId==='hushorb' && projectId && projectId!=='hushorb') await local.set({backup:{...s,projectId,status:'auth',head:{...s.head,moved:true}}});
+  }).catch(()=>{});
   async function watching() {
     const {backup:s,linked}=await local.get(['backup','linked']);
     if(!s || s.paused || s.projectId==='drive' || !known(s.projectId) || s.uid!==linked?.uid ||

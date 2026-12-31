@@ -90,7 +90,7 @@ Die meisten Passwortmanager bewahren deinen Tresor auf ihren Servern auf und bra
 - **Bei Google noch im Test:** Vorerst lässt Google die Drive-Kopie nur für Konten auf der Testliste von Clavero zu. Ein Konto mit deiner E-Mail steht allen offen.
 - **Ein Weg zurück:** Melde dich auf einem anderen Computer mit demselben Konto an und öffne die Kopie mit deinem Master-Passwort oder deinem Wiederherstellungscode.
 - **Mehrere Computer:** Änderungen wandern zwischen ihnen. Bearbeiten zwei denselben Eintrag, fragt Clavero nach und behält beide Versionen.
-- **Vom Handy aus:** [hushorb.web.app](https://hushorb.web.app) zeigt deine Konten und Codes nur zum Lesen und schließt sich nach zwei Minuten ohne Aktivität.
+- **Vom Handy aus:** [claverokey.web.app](https://claverokey.web.app) zeigt deine Konten und Codes nur zum Lesen und schließt sich nach zwei Minuten ohne Aktivität.
 
 **Registrieren**
 - **Ein Klick:** Bei jedem Passwortfeld endet die Liste mit **Generate and save password**. Das füllt Passwort und Bestätigung aus, ergänzt den Benutzernamen, wenn er leer ist, speichert und bietet **Undo** an.

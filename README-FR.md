@@ -90,7 +90,7 @@ La plupart des gestionnaires de mots de passe gardent votre coffre sur leurs ser
 - **Encore en test chez Google :** pour l’instant, Google n’autorise la copie Drive qu’aux comptes de la liste de test de Clavero. Le compte avec votre e-mail est ouvert à tous.
 - **Un moyen de revenir :** sur un autre ordinateur, connectez-vous avec le même compte et ouvrez la copie avec votre mot de passe principal ou votre code de récupération.
 - **Plusieurs ordinateurs :** les modifications circulent entre eux. Si deux d’entre eux modifient le même élément, Clavero vous pose la question et garde les deux versions.
-- **Depuis un téléphone :** [hushorb.web.app](https://hushorb.web.app) affiche vos comptes et vos codes, en lecture seule, et se ferme après deux minutes d’inactivité.
+- **Depuis un téléphone :** [claverokey.web.app](https://claverokey.web.app) affiche vos comptes et vos codes, en lecture seule, et se ferme après deux minutes d’inactivité.
 
 **Inscription**
 - **Un clic :** dans tout champ de mot de passe, la liste se termine par **Generate and save password**. Il remplit le mot de passe et sa confirmation, ajoute le nom d’utilisateur s’il est vide, enregistre et propose **Undo**.

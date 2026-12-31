@@ -24,6 +24,11 @@ test('recover on a second device, reject bad recovery, modified metadata and cip
  assert.throws(()=>strong('12345678'));
  assert.throws(()=>checkRevision({rev:5},{rev:3}));
  assert.throws(()=>checkRevision({rev:5,time:'new'},{rev:5,time:'old'}));
+ const moved={rev:5,iv:'a',time:'old',moved:true};
+ checkRevision(moved,{rev:5,iv:'a',time:'new'});
+ assert.throws(()=>checkRevision(moved,{rev:5,iv:'b',time:'new'}));
+ assert.throws(()=>checkRevision(moved,{rev:4,iv:'a',time:'new'}));
+ assert.throws(()=>checkRevision(moved,null));
 });
 test('merge independent changes and archive collisions',()=>{
  const v=(...vals)=>({folders:[],items:vals.map((name,id)=>({id:String(id),name}))});

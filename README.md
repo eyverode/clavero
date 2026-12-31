@@ -90,7 +90,7 @@ Most password managers keep your vault on their servers and need an account to o
 - **Still in testing at Google:** for now Google only lets accounts on Clavero’s test list turn on the Drive copy. An account with your email is open to everyone.
 - **A way back:** on another computer, sign in with the same account and open the copy with your master password or your recovery code.
 - **Several computers:** changes travel between them. If two of them edit the same item, Clavero asks and keeps both versions.
-- **From a phone:** [hushorb.web.app](https://hushorb.web.app) shows your accounts and codes, read-only, and closes after two minutes without activity.
+- **From a phone:** [claverokey.web.app](https://claverokey.web.app) shows your accounts and codes, read-only, and closes after two minutes without activity.
 
 **Signing up**
 - **One click:** on any password field, the list ends with **Generate and save password**. It fills password and confirmation, adds the username if empty, saves and offers **Undo**.

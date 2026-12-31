@@ -61,6 +61,7 @@ export async function openBackup(uid, meta, parts, key) {
 export function checkRevision(last, head) {
   if (!last) return;
   if (!head) fail('gone');
+  if (last.moved && head.rev === last.rev && head.iv === last.iv) return; // the same copy, written again in the new project
   if (head.rev < last.rev || (head.rev === last.rev && head.time !== last.time)) fail('rollback');
 }
 
